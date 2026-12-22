@@ -13,8 +13,8 @@ import flet as ft
 import requests
 from PIL import Image, ImageOps
 
-from ..config import CACHE, HEADERS, KEEP_DAYS
-from ..store import S
+from ..config import CACHE, HEADERS
+from ..store import S, keep_days
 
 ACCENT = "#ff7468"
 PALETTES = {
@@ -111,13 +111,15 @@ class Pics:
         self.pool = ThreadPoolExecutor(8)
         self.done = deque()
         self.mem = OrderedDict()
-        threading.Thread(target=self._trim, daemon=True).start()
+        threading.Thread(target=self.trim, daemon=True).start()
 
     @staticmethod
-    def _trim():
-        for f in CACHE.glob("*.jpg"):
+    def trim():
+        """Delete pictures past their days."""
+        oldest = time.time() - keep_days() * 86400
+        for f in CACHE.glob("*.*"):
             try:
-                if f.stat().st_mtime < time.time() - KEEP_DAYS * 86400:
+                if f.stat().st_mtime < oldest:
                     f.unlink()
             except OSError:
                 pass

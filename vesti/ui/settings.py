@@ -1,12 +1,13 @@
 """Settings, laid out like the other Sablja apps."""
 
+import asyncio
 import os
 import shutil
 
 import flet as ft
 
-from .. import __version__, store
-from ..config import APP_NAME, CACHE, DATA, KEEP_DAYS, REFRESH_SR
+from .. import __version__, sources, store
+from ..config import APP_NAME, CACHE, DATA, KEEP_SR, REFRESH_SR
 from .core import BOLD, PRIMARY, apply_theme, card, muted
 
 
@@ -67,14 +68,28 @@ class SettingsView:
                             ft.Row([field, ft.FilledButton("Sačuvaj", on_click=save)]),
                             muted("Reči razdvojite zarezom. Važe i nastavci: „horoskop“ sakriva i „horoskopa“."))
 
+    async def keep_changed(self):
+        """Shorter: clean up now. Longer: read the feeds again for the older articles they still list."""
+        longer = store.keep_days() > 7
+        self.app.toast(f"Članci i slike čuvaju se {store.keep_days()} dana")
+        self.app.page.update()
+        await asyncio.to_thread(store.forget_feeds if longer else store.prune)
+        await asyncio.to_thread(self.app.pics.trim)
+        if longer:
+            await self.app.refresh(list(sources.enabled().values()))
+        else:
+            await self.app.reload()
+
     def data(self):
         def clear(e):
             shutil.rmtree(CACHE, ignore_errors=True)
             CACHE.mkdir(parents=True, exist_ok=True)
             self.app.toast("Slike su obrisane")
         return self.section("Podaci", ft.Icons.STORAGE,
-                            muted(f"{APP_NAME} {__version__}. Članci se čuvaju {KEEP_DAYS} dana, a sačuvani trajno. "
-                                  f"Sve ostaje na ovom računaru, u folderu {DATA}"),
+                            self.row("Čuvaj članke i slike", self.dropdown("keep", KEEP_SR, 160,
+                                                                           lambda: self.app.page.run_task(self.keep_changed)),
+                                     "Starije se samo briše. Sačuvani članci ostaju trajno."),
+                            muted(f"{APP_NAME} {__version__}. Sve ostaje na ovom računaru, u folderu {DATA}"),
                             ft.Row([ft.OutlinedButton("Otvori folder sa podacima", icon=ft.Icons.FOLDER_OPEN,
                                                       on_click=lambda e: os.startfile(DATA)),
                                     ft.OutlinedButton("Obriši slike", icon=ft.Icons.DELETE_SWEEP, on_click=clear)], wrap=True))

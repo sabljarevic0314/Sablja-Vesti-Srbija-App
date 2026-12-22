@@ -23,8 +23,8 @@ Potreban je 64-bitni Windows. Administratorska prava nisu potrebna. Nova verzija
 - **Najnovije**: sve redom kako stiže, po temama i po mediju.
 - **Istraživanja**: CINS, BIRN, KRIK, Istinomer i Raskrikavanje.
 - **Sačuvano**: sačuvani članci ostaju trajno, a tekst se može čitati i bez interneta.
-- **Pretraga**: svi članci iz poslednjih 30 dana, ćirilicom ili latinicom, sa kvačicama ili bez njih.
-- **Mediji**: uključite ili isključite svaki medij i dodajte bilo koji drugi RSS.
+- **Pretraga**: svi članci iz poslednjih 7 ili 30 dana, ćirilicom ili latinicom, sa kvačicama ili bez njih.
+- **Mediji**: uključite ili isključite svaki medij (ili sve odjednom) i dodajte bilo koji drugi RSS.
 
 Članak se otvara pored liste kao čist tekst, sa slikama na svom mestu. Video-snimci i objave sa društvenih
 mreža prikazuju se kao kartice koje se otvaraju u pregledaču. Kada sajt daje samo kratak opis, dugme
@@ -55,7 +55,8 @@ Uz to: ćirilica se po želji prikazuje kao latinica, promotivni članci se mogu
 ## Podaci i privatnost
 
 Članci i podešavanja čuvaju se samo na vašem računaru, u `%LOCALAPPDATA%\Sablja Vesti Srbija`, i ostaju tu i
-posle deinstalacije. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
+posle deinstalacije. Članci i slike se brišu posle 7 dana, ili posle 30 ako tako izaberete u podešavanjima;
+sačuvani članci ostaju trajno. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
 koje oni koriste, pa oni vide vašu IP adresu kao i pri običnoj poseti.
 
 Aplikacija nije povezana ni sa jednim medijem. Svi tekstovi, slike i snimci pripadaju svojim vlasnicima.

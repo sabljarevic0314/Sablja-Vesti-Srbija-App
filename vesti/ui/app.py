@@ -93,11 +93,11 @@ class App:
         return out
 
     def _outlet_articles(self, sid, arts):
-        """One outlet's last 30 days, sharing the rows (read marks, groups) already loaded for the last 3."""
+        """One outlet's articles as far back as they are kept, sharing the rows (read marks, groups) already loaded for the last 3."""
         if not sid:
             return []
         have = {a["id"]: a for a in arts}
-        mine = [have.get(a["id"], a) for a in self.prepare(store.recent([sid], 30 * 24, 2000))]
+        mine = [have.get(a["id"], a) for a in self.prepare(store.recent([sid], store.keep_days() * 24, 2000))]
         guess_sections(arts + [a for a in mine if a["id"] not in have])
         return mine
 
@@ -107,7 +107,8 @@ class App:
         groups = cluster(arts)
         guess_sections(arts, groups)
         have = {a["id"]: a for a in arts}
-        deep = [have.get(a["id"], a) for a in self.prepare(store.recent([k for k, s in on.items() if s.deep], 30 * 24, 400))]
+        deep = [have.get(a["id"], a) for a in
+                self.prepare(store.recent([k for k, s in on.items() if s.deep], store.keep_days() * 24, 400))]
         return dict(arts=arts, groups=groups, deep=deep, picked=picked,
                     mine=self._outlet_articles(picked, arts), counts=Counter(a["source"] for a in arts),
                     _gid={a["id"]: g for g in groups for a in g}, _srcs=sources.all_sources())
@@ -117,6 +118,7 @@ class App:
             data = {**data, "mine": self.mine}
         self.__dict__.update(data)
         self.waiting = None
+        self.errors = {k: e for k, e in self.errors.items() if k in self._srcs and self._srcs[k].enabled}
         if self.outlet and not self.source({"source": self.outlet}).enabled:
             self.outlet, self.mine = None, []         # it was switched off under Sources
         self.views["Search"].forget()
@@ -160,6 +162,7 @@ class App:
             if len(errors) < len(srcs) and not only:
                 self.updated = time.time()
                 store.set_meta("updated", self.updated)
+            await asyncio.to_thread(self.pics.trim)
             data = await asyncio.to_thread(self._compute)
         finally:
             self.busy = False

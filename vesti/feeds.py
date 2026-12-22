@@ -13,7 +13,7 @@ import requests
 from lxml import etree
 
 from . import store
-from .config import HEADERS, KEEP_DAYS
+from .config import HEADERS
 from .text import is_promo, latin, section, strip
 
 _MONTHS = {"jan": "Jan", "feb": "Feb", "mar": "Mar", "apr": "Apr", "maj": "May", "jun": "Jun", "jul": "Jul", "avg": "Aug",
@@ -111,7 +111,7 @@ def fetch(src, url, sec):
     if r.status_code == 304:
         return []
     r.raise_for_status()
-    oldest, out = time.time() - KEEP_DAYS * 86400, []
+    oldest, out = time.time() - store.keep_days() * 86400, []
     for a in (parse_wp if src.kind == "wp" else parse_rss)(r.content, url):
         title, ts = strip(a["title"]), when(a["date"])
         if not title or not a["link"].startswith("http") or ts < oldest:

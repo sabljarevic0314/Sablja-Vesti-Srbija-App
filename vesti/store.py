@@ -5,7 +5,7 @@ import sqlite3
 import threading
 import time
 
-from .config import DB_FILE, DEFAULTS, KEEP_DAYS
+from .config import DB_FILE, DEFAULTS
 
 _lock = threading.RLock()
 _db = sqlite3.connect(DB_FILE, check_same_thread=False)
@@ -49,6 +49,16 @@ def S(k):
 def setv(k, v):
     _settings[k] = v
     set_meta("settings", _settings)
+
+
+def keep_days():
+    return int(S("keep"))
+
+
+def forget_feeds():
+    """Read every feed afresh next time, not only what changed."""
+    with _lock, _db:
+        _db.execute("DELETE FROM meta WHERE k LIKE 'feed:%'")
 
 
 def add(items):
@@ -117,5 +127,11 @@ def without_image(ids, limit):
 
 
 def prune():
-    with _lock, _db:
-        _db.execute("DELETE FROM articles WHERE saved=0 AND ts<?", (time.time() - KEEP_DAYS * 86400,))
+    """Drop unsaved articles past their days. Once a third of the file is empty, give that space back to the disk."""
+    with _lock:
+        with _db:
+            _db.execute("DELETE FROM articles WHERE saved=0 AND ts<?", (time.time() - keep_days() * 86400,))
+        free, pages = (_db.execute("PRAGMA " + p).fetchone()[0] for p in ("freelist_count", "page_count"))
+        if free > 500 and free * 3 > pages:
+            _db.execute("VACUUM")
+            _db.execute("PRAGMA wal_checkpoint(TRUNCATE)")

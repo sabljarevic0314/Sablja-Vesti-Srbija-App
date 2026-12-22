@@ -183,7 +183,7 @@ def test_one_outlet():
     from vesti.ui.app import App
     now = art("n-now", "Danas novo", "one")
     store.add([{**x, "link": "https://x.rs/" + x["id"], "image": "", "content": "", "promo": 0} for x in
-               (now, art("n-old", "Pre deset dana", "one", hours=240), art("n-other", "Drugi list", "two"))])
+               (now, art("n-old", "Pre pet dana", "one", hours=120), art("n-other", "Drugi list", "two"))])
     me = SimpleNamespace(prepare=lambda rows: rows)
     mine = App._outlet_articles(me, "one", [now])
     assert {a["id"] for a in mine} == {"n-now", "n-old"}       # only this outlet, and further back than Latest
@@ -207,3 +207,60 @@ def test_serbian_counts():
     from vesti.ui.core import plural
     assert [plural(n, "a", "b", "c") for n in (1, 2, 5, 11, 12, 21, 24)] == ["1 a", "2 b", "5 c", "11 c", "12 c", "21 a", "24 b"]
     assert set(TOPICS) == {"All", *SECTIONS} and list(REFRESH) == list(REFRESH_SR)
+
+
+def test_storage_is_kept_7_or_30_days():
+    from vesti.ui import core
+    base = dict(source="n1", title="T", summary="", content="", image="", section="", promo=0)
+    rows = [{**base, "id": f"keep{d}", "link": f"keep{d}", "ts": int(time.time() - d * 86400)} for d in (3, 10, 40)]
+    pics = [core.CACHE / f"keep{d}.jpg" for d in (3, 10, 40)]
+
+    def left(days):
+        store.setv("keep", days)
+        store.add(rows)
+        for p, r in zip(pics, rows):
+            p.write_bytes(b"x")
+            os.utime(p, (r["ts"], r["ts"]))
+        store.prune()
+        core.Pics.trim()
+        ids = {r["id"] for r in store.everything()}
+        assert [r["id"] in ids for r in rows] == [p.exists() for p in pics]
+        return sum(p.exists() for p in pics)
+    assert store.keep_days() == 7                             # unless chosen otherwise
+    assert left("30") == 2 and left("7") == 1
+
+
+def test_outlets_switch_in_place_and_fetch_once():
+    import asyncio
+    from types import SimpleNamespace
+
+    from vesti.ui import sources_view
+    calls, tasks = [], []
+
+    async def refresh(srcs):
+        calls.append({s.id for s in srcs})
+
+    async def reload():
+        calls.append("reload")
+
+    async def go():
+        page = SimpleNamespace(update=lambda: None, run_task=lambda f, *a: tasks.append(asyncio.create_task(f(*a))))
+        v = sources_view.SourcesView(SimpleNamespace(page=page, errors={}, counts={}, busy=False, typing=None, refresh=refresh, reload=reload))
+        v.show()
+        v.switch_all(False)
+        first = v.rows["n1"][0]
+        assert not sources.enabled() and not any(s.value for s, _ in v.rows.values())
+        for sid in ("n1", "rts", "danas"):
+            v.switch([sid], True)
+        v.switch(["danas"], False)
+        v.show()
+        assert v.rows["n1"][0] is first and first.value       # the same switch, not a new one
+        await asyncio.gather(*tasks)
+        assert calls == [{"n1", "rts"}] and set(sources.enabled()) == {"n1", "rts"}
+        v.switch_all(True)
+        assert len(sources.enabled()) == len(sources.all_sources())
+        v.switch_all(False)
+        await asyncio.gather(*tasks)
+        assert calls[1:] == ["reload"]
+    asyncio.run(go())
+    store.setv("on", {})

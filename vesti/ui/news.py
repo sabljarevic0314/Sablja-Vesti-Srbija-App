@@ -5,7 +5,7 @@ import time
 
 import flet as ft
 
-from .. import store
+from .. import sources, store
 from ..config import SECTIONS, TOPICS
 from ..text import fold
 from .core import BOLD, CARD, CARD_HI, ELLIPSIS, MUTED, PRIMARY, TEXT, age, day, dot, empty, muted, pill, plural
@@ -111,6 +111,9 @@ class ListView:
             y += c.height + GAP
 
     def nothing(self):
+        if not sources.enabled():
+            return empty(ft.Icons.RSS_FEED, "Nijedan medij nije uključen", "Izaberite medije koje želite da pratite.",
+                         ft.FilledButton("Izaberi medije", on_click=lambda e: self.app.show("Sources")))
         if self.app.busy and not self.app.arts:
             return empty(ft.Icons.NEWSPAPER, "Preuzimam vesti", "Prvi put to traje nekoliko sekundi.",
                          ft.ProgressRing(width=26, height=26, stroke_width=3))
@@ -282,7 +285,7 @@ class LatestView(ListView):
 
     def nothing(self):
         if self.app.outlet and self.section == "All" and not self.app.busy:
-            return empty(ft.Icons.INBOX_OUTLINED, "Nema ničega iz ovog medija", "U poslednjih 30 dana nije ništa objavio.")
+            return empty(ft.Icons.INBOX_OUTLINED, "Nema ničega iz ovog medija", f"U poslednjih {store.keep_days()} dana nije ništa objavio.")
         return super().nothing()
 
 
@@ -298,7 +301,7 @@ class DeepView(ListView):
     def show(self):
         names = [s.name for s in self.app._srcs.values() if s.deep and s.enabled]
         names = " i ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
-        self.about.value = (f"Istraživačke priče i provere činjenica iz poslednjih 30 dana: {names}. Ovi mediji objavljuju ređe, "
+        self.about.value = (f"Istraživačke priče i provere činjenica iz poslednjih {store.keep_days()} dana: {names}. Ovi mediji objavljuju ređe, "
                             "pa im se tekstovi lako izgube među dnevnim vestima." if names else "")
         super().show()
 
@@ -333,7 +336,7 @@ class SearchView(ListView):
         super().__init__(app)
 
     def extra_top(self):
-        self.field = ft.TextField(hint_text="Pretražite sve članke iz poslednjih 30 dana", prefix_icon=ft.Icons.SEARCH, dense=True,
+        self.field = ft.TextField(prefix_icon=ft.Icons.SEARCH, dense=True,
                                   border_radius=20, on_change=self.typed, on_submit=self.typed, autofocus=True,
                                   content_padding=ft.Padding.symmetric(horizontal=12, vertical=10),
                                   on_focus=lambda e: self.app.typing(True), on_blur=lambda e: self.app.typing(False))
@@ -349,6 +352,7 @@ class SearchView(ListView):
         self._index = None
 
     def show(self):
+        self.field.hint_text = f"Pretražite sve članke iz poslednjih {store.keep_days()} dana"
         super().show()
         n = len(self.found)
         self.info.value = plural(n, "članak", "članka", "članaka") if self.query else ""
