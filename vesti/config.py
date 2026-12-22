@@ -1,0 +1,21 @@
+"""Paths, defaults and app metadata (no imports of app code)."""
+
+import os
+from pathlib import Path
+
+APP_NAME = "Sablja Vesti Srbija"
+DATA = Path(os.environ.get("SABLJA_DATA_DIR") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / APP_NAME)
+CACHE = DATA / "images"
+DB_FILE = DATA / "vesti.db"
+CACHE.mkdir(parents=True, exist_ok=True)
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36",
+           "Accept-Language": "sr,sr-Latn;q=0.9,en;q=0.5"}
+KEEP_DAYS = 30            # unsaved articles older than this are dropped
+SECTIONS = ["Politics", "Economy", "Society", "Crime", "World", "Region", "Sport", "Culture", "Tech", "Life"]
+TOPICS = {"All": "Sve", "Politics": "Politika", "Economy": "Ekonomija", "Society": "Društvo", "Crime": "Hronika", "World": "Svet",
+          "Region": "Region", "Sport": "Sport", "Culture": "Kultura", "Tech": "Tehnologija", "Life": "Život"}   # as shown
+REFRESH_SR = {"5 minutes": "5 minuta", "10 minutes": "10 minuta", "30 minutes": "30 minuta", "Only when I ask": "Samo ručno"}
+REFRESH = {"5 minutes": 5, "10 minutes": 10, "30 minutes": 30, "Only when I ask": 0}
+DEFAULTS = {"theme": "Black", "start_fullscreen": False, "latin": True, "group": True, "hide_promo": True,
+            "refresh": "10 minutes", "text_size": 19, "muted": [], "on": {}, "custom": []}

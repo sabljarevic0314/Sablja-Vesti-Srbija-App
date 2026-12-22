@@ -1,0 +1,86 @@
+<p align="center"><img src="assets/icon.png" width="128" alt="Sablja Vesti Srbija"></p>
+
+# Sablja Vesti Srbija
+
+**Vesti iz 43 srpska medija u jednoj Windows aplikaciji.** Bez naloga, bez reklama u aplikaciji i bez praćenja.
+Ista vest iz više medija stoji na jednom mestu, pa odmah vidite kako ko piše.
+
+*A Windows desktop reader for Serbian news: 43 outlets in one place, with the same story grouped across them.
+The interface is in Serbian (Latin script).*
+
+## Preuzimanje
+
+1. Otvorite [najnovije izdanje](../../releases/latest).
+2. Pod **Assets** preuzmite **`SabljaVestiSrbija-Setup.exe`** i pokrenite ga.
+3. Ako Windows prikaže *"Windows protected your PC"* (aplikacija nije digitalno potpisana), kliknite
+   **More info → Run anyway**.
+
+Potreban je 64-bitni Windows. Administratorska prava nisu potrebna. Nova verzija se instalira preko stare.
+
+## Šta aplikacija radi
+
+- **Glavno**: vesti o kojima piše najviše medija, sa pregledom kako ih ko prenosi.
+- **Najnovije**: sve redom kako stiže, po temama i po mediju.
+- **Istraživanja**: CINS, BIRN, KRIK, Istinomer i Raskrikavanje.
+- **Sačuvano**: sačuvani članci ostaju trajno, a tekst se može čitati i bez interneta.
+- **Pretraga**: svi članci iz poslednjih 30 dana, ćirilicom ili latinicom, sa kvačicama ili bez njih.
+- **Mediji**: uključite ili isključite svaki medij i dodajte bilo koji drugi RSS.
+
+Članak se otvara pored liste kao čist tekst, sa slikama na svom mestu. Video-snimci i objave sa društvenih
+mreža prikazuju se kao kartice koje se otvaraju u pregledaču. Kada sajt daje samo kratak opis, dugme
+**Otvori sajt** vodi na ceo članak.
+
+Uz to: ćirilica se po želji prikazuje kao latinica, promotivni članci se mogu sakriti, a tema može biti crna ili bela.
+
+### Prečice
+
+| Taster | Radnja |
+| --- | --- |
+| **F5** | osveži |
+| **Ctrl+F** | pretraga |
+| **← →** | prethodni / sledeći članak |
+| **Esc** | zatvori članak |
+| **F11** | ceo ekran |
+
+## Mediji
+
+| Grupa | Mediji |
+| --- | --- |
+| **Nezavisni i kritički** | N1, Insajder, BIRN, CINS, Danas, Nova, KRIK, Vreme, Radar, Nedeljnik, Beta, 021, Južne vesti, Slobodna Evropa, BBC na srpskom, DW, Istinomer, Raskrikavanje, Mašina, Peščanik, Zoomer* |
+| **Biznis, tehnologija i sport** | Forbes Srbija, Nova ekonomija, Sport Klub, PC Press, Benchmark, Biznis.rs*, BIF*, Mozzart Sport* |
+| **Ostali mediji** | RTS*, Politika*, NIN*, Euronews Srbija*, Tanjug*, Blic*, B92*, Telegraf*, Mondo*, Kurir*, Večernje novosti*, Republika*, Informer*, Alo* |
+
+\* Na početku isključeni; uključuju se na strani **Mediji**.
+
+## Podaci i privatnost
+
+Članci i podešavanja čuvaju se samo na vašem računaru, u `%LOCALAPPDATA%\Sablja Vesti Srbija`, i ostaju tu i
+posle deinstalacije. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
+koje oni koriste, pa oni vide vašu IP adresu kao i pri običnoj poseti.
+
+Aplikacija nije povezana ni sa jednim medijem. Svi tekstovi, slike i snimci pripadaju svojim vlasnicima.
+
+## Run from source
+
+Python 3.14, Windows.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python main.py
+```
+
+Tests: `.venv\Scripts\python -m pip install pytest`, then `.venv\Scripts\python -m pytest -q tests`.
+
+## Build
+
+Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+```powershell
+.venv\Scripts\python -m pip install pyinstaller flet-cli==1.1.2
+.\build.ps1        # -> dist\SabljaVestiSrbija.exe and dist\SabljaVestiSrbija-Setup.exe
+```
+
+## Licence
+
+Free for personal, non-commercial use. See [LICENSE](LICENSE).

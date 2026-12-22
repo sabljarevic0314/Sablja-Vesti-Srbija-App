@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# your saved articles and settings
+data/
+
+# build output (rebuild with .\build.ps1)
+build/
+dist/
+*.spec

@@ -1,0 +1,80 @@
+"""Settings, laid out like the other Sablja apps."""
+
+import os
+import shutil
+
+import flet as ft
+
+from .. import __version__, store
+from ..config import APP_NAME, CACHE, DATA, KEEP_DAYS, REFRESH_SR
+from .core import BOLD, PRIMARY, apply_theme, card, muted
+
+
+class SettingsView:
+    TITLE = "Podešavanja"
+
+    def __init__(self, app):
+        self.app = app
+        self.control = ft.ListView(expand=True, spacing=12, padding=ft.Padding.only(left=16, right=16, bottom=20))
+
+    def show(self):
+        self.control.controls = [self.look(), self.news(), self.data()]
+
+    def section(self, name, icon, *rows):
+        return card(ft.Row([ft.Icon(icon, color=PRIMARY), ft.Text(name, size=16, weight=BOLD)]), *rows)
+
+    def row(self, label, control, hint=None):
+        return ft.Row([ft.Text(label, width=220), control, *([muted(hint)] if hint else [])],
+                      vertical_alignment=ft.CrossAxisAlignment.CENTER, wrap=True)
+
+    def dropdown(self, key, values, width=200, after=None):
+        def ch(e):
+            store.setv(key, e.control.value)
+            if after:
+                after()
+        return ft.Dropdown(value=str(store.S(key)), options=[ft.DropdownOption(key=k, text=t) for k, t in values.items()], width=width, dense=True,
+                           on_select=ch)
+
+    def switch(self, key, label, reload=False):
+        async def ch(e):
+            store.setv(key, bool(e.control.value))
+            if reload:
+                await self.app.reload()
+        return ft.Switch(label=label, value=bool(store.S(key)), on_change=ch)
+
+    def look(self):
+        return self.section("Izgled", ft.Icons.PALETTE_OUTLINED,
+                            self.row("Tema", self.dropdown("theme", {"Black": "Tamna", "White": "Svetla"}, 160, lambda: apply_theme(self.app.page))),
+                            self.switch("latin", "Prikaži ćirilične članke latinicom", reload=True),
+                            self.switch("start_fullscreen", "Pokreni preko celog ekrana (F11 uključuje i isključuje)"),
+                            muted("Prečice: F5 osveži · Ctrl+F pretraga · ← → prethodni i sledeći članak · Esc zatvori članak"))
+
+    def news(self):
+        field = ft.TextField(label="Sakrij članke koji sadrže", hint_text="npr. rijaliti, horoskop", dense=True, expand=True,
+                             value=", ".join(store.S("muted")), on_focus=lambda e: self.app.typing(True),
+                             on_blur=lambda e: self.app.typing(False))
+
+        async def save(e):
+            words = [w.strip() for w in (field.value or "").split(",") if w.strip()]
+            store.setv("muted", words)
+            await self.app.reload()
+            self.app.toast(f"Sakrivam članke sa rečima: {', '.join(words)}" if words else "Nijedna reč se ne sakriva")
+        field.on_submit = save
+        return self.section("Vesti", ft.Icons.NEWSPAPER,
+                            self.row("Proveravaj vesti na", self.dropdown("refresh", REFRESH_SR), "dok je aplikacija otvorena"),
+                            self.switch("group", "Najnovije: vest koju prenosi više medija prikaži jednom", reload=True),
+                            self.switch("hide_promo", "Sakrij sponzorisane članke", reload=True),
+                            ft.Row([field, ft.FilledButton("Sačuvaj", on_click=save)]),
+                            muted("Reči razdvojite zarezom. Važe i nastavci: „horoskop“ sakriva i „horoskopa“."))
+
+    def data(self):
+        def clear(e):
+            shutil.rmtree(CACHE, ignore_errors=True)
+            CACHE.mkdir(parents=True, exist_ok=True)
+            self.app.toast("Slike su obrisane")
+        return self.section("Podaci", ft.Icons.STORAGE,
+                            muted(f"{APP_NAME} {__version__}. Članci se čuvaju {KEEP_DAYS} dana, a sačuvani trajno. "
+                                  f"Sve ostaje na ovom računaru, u folderu {DATA}"),
+                            ft.Row([ft.OutlinedButton("Otvori folder sa podacima", icon=ft.Icons.FOLDER_OPEN,
+                                                      on_click=lambda e: os.startfile(DATA)),
+                                    ft.OutlinedButton("Obriši slike", icon=ft.Icons.DELETE_SWEEP, on_click=clear)], wrap=True))
