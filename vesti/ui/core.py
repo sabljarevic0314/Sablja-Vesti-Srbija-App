@@ -14,7 +14,7 @@ import requests
 from PIL import Image, ImageOps
 
 from ..article import saved_pictures
-from ..config import CACHE, HEADERS
+from ..config import CACHE, HEADERS, PHONE
 from ..store import S, keep_days
 
 ACCENT = "#ff7468"
@@ -105,11 +105,15 @@ def full_date(ts):
 
 
 class Pics:
-    """Pictures: downloaded by worker threads, shrunk to JPEG, cached on disk. A pump puts them on screen in batches."""
+    """Pictures: downloaded by worker threads, shrunk to JPEG, cached on disk. A pump puts them on screen in batches.
+
+    The screen gets the file's path and reads it itself; only a browser (tools/preview.py) is sent the bytes.
+    """
 
     def __init__(self, page):
         self.page = page
-        self.pool = ThreadPoolExecutor(8)
+        self.web = getattr(page, "web", False)
+        self.pool = ThreadPoolExecutor(4 if PHONE else 8)
         self.done = deque()
         self.mem = OrderedDict()
         threading.Thread(target=self.trim, daemon=True).start()
@@ -126,9 +130,26 @@ class Pics:
             except OSError:
                 pass
 
+    @staticmethod
+    def _file(url, size, whole=False):
+        return CACHE / f"{hashlib.sha1(url.encode()).hexdigest()}.{size[0]}{'w' if whole else ''}.jpg"
+
+    def _src(self, url, size, whole=False):
+        """What to give the screen: the file's path, or the bytes when there is no file or a browser shows it."""
+        data, f = self._get(url, size, whole), self._file(url, size, whole)
+        return data if self.web or not f.exists() else str(f)
+
+    def _ready(self, key, url, size, whole=False):
+        """The same, if it takes no waiting."""
+        if key in self.mem:
+            self.mem.move_to_end(key)
+            return self.mem[key]
+        f = self._file(url, size, whole)
+        return str(f) if not self.web and f.exists() else None
+
     def _get(self, url, size, whole=False):
         """The picture as JPEG: cropped to size, or (whole) shrunk to fit inside it."""
-        f = CACHE / f"{hashlib.sha1(url.encode()).hexdigest()}.{size[0]}{'w' if whole else ''}.jpg"
+        f = Pics._file(url, size, whole)
         if f.exists():
             return f.read_bytes()
         r = requests.get(url, headers=HEADERS, timeout=(8, 20))
@@ -174,14 +195,13 @@ class Pics:
         if not url or url == "none":
             return c
         key = (url, size[0])
-        if key in self.mem:
-            self.mem.move_to_end(key)
-            self._put(c, self.mem[key])
+        if ready := self._ready(key, url, size):
+            self._put(c, ready)
             return c
 
         def work():
             try:
-                self.done.append((key, c, self._get(url, size)))
+                self.done.append((key, c, self._src(url, size)))
             except Exception:
                 pass                                  # keep the outlet's name
         self.pool.submit(work)
@@ -195,14 +215,13 @@ class Pics:
                       horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         c.data = pic
         key = (url, "whole")
-        if key in self.mem:
-            self.mem.move_to_end(key)
-            self._put(c, self.mem[key])
+        if ready := self._ready(key, url, (1120, 900), whole=True):
+            self._put(c, ready)
             return c
 
         def work():
             try:
-                self.done.append((key, c, self._get(url, (1120, 900), whole=True)))
+                self.done.append((key, c, self._src(url, (1120, 900), whole=True)))
             except Exception:
                 self.done.append((key, c, b""))
         self.pool.submit(work)
@@ -221,17 +240,18 @@ class Pics:
 
     async def pump(self):
         while True:
-            n = 0
-            while self.done and n < 12:
+            put = []
+            while self.done and len(put) < 12:
                 key, c, data = self.done.popleft()
-                self.mem[key] = data
+                if not isinstance(data, str):         # a file is found again by its name
+                    self.mem[key] = data
                 self._put(c, data)
-                n += 1
+                put.append(c)
             while len(self.mem) > 300:
                 self.mem.popitem(last=False)
-            if n:
+            if put:
                 try:
-                    self.page.update()
+                    self.page.update(*put)            # only these: going through the whole page makes scrolling stutter
                 except RuntimeError as ex:
                     if "destroyed session" in str(ex):
                         return                        # window closed

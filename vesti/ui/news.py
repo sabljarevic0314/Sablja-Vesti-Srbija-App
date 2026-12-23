@@ -6,11 +6,11 @@ import time
 import flet as ft
 
 from .. import sources, store
-from ..config import SECTIONS, TOPICS
+from ..config import PHONE, SECTIONS, TOPICS
 from ..text import fold
 from .core import BOLD, CARD, CARD_HI, ELLIPSIS, MUTED, PRIMARY, TEXT, age, day, dot, empty, muted, pill, plural
 
-PAGE = 50
+PAGE = 16 if PHONE else 50               # rows at first; a phone adds the next ones as you scroll down
 CARD_H, LEAD_H, PIC_H = 352, 330, 190
 ROW_H, DAY_H, GAP = 96, 30, 6           # the compact list beside an open article: fixed heights, so a row can be scrolled to
 
@@ -26,6 +26,7 @@ class ListView:
         self.titles = {}                 # article id -> title control, to dim it once read
         self.marks = {}                  # article id -> bookmark button
         self.rows = {}                   # article id -> compact row, to highlight the open one
+        self.all = []                    # everything listed, shown or not yet
         self.order = []                  # what ← and → step through in the reader
         self.chips = ft.Row([], spacing=6, scroll=ft.ScrollMode.AUTO)
         self.list = self._new_list()
@@ -36,10 +37,13 @@ class ListView:
     def _new_list(self):
         self.pos = self.back = 0         # scrolled to; where to return when the article closes
         return ft.ListView(expand=True, spacing=10, padding=ft.Padding.only(left=16, right=16, bottom=20, top=2),
-                           on_scroll=self.scrolled, scroll_interval=100)
+                           on_scroll=self.scrolled, scroll_interval=300 if PHONE else 100, cache_extent=900 if PHONE else None)
 
     def scrolled(self, e):
         self.pos = e.pixels
+        ft.context.mark_update_called()  # nothing changed: without this Flet goes through the whole page on every event
+        if self.app.phone and self.shown < len(self.all) and e.max_scroll_extent - e.pixels < 2000:
+            self.more()
 
     async def scroll(self, to, duration=0):
         self.app.page.update()
@@ -59,7 +63,13 @@ class ListView:
         self.list = self._new_list()     # a fresh list starts at the top
 
     def more(self, e=None):
+        start = self.shown
         self.shown += PAGE
+        if self.app.phone:
+            self.list.controls.pop()     # the button
+            self.list.controls.extend(self.phone_rows(start))
+            self.list.update()
+            return
         self.show()
         self.app.page.update()
 
@@ -67,13 +77,14 @@ class ListView:
         self.titles, self.marks, self.rows = {}, {}, {}
         if self.CHIPS:
             self.chips.controls = self.topics()
-        items = self.items()
+        items = self.all = self.items()
         if not items:
             self.order = []
             self.body.content = self.nothing()
             return
         self.list.spacing = GAP if self.app.compact else 10
-        self.list.controls = self.rows_by_day(items) if self.app.compact else self.build(items)
+        self.list.controls = (self.phone_rows() if self.app.phone else self.rows_by_day(items) if self.app.compact
+                              else self.build(items))
         self.body.content = self.list
         if self.app.compact and self.app.reader.a is not None:
             self.select(self.app.listed(self.app.reader.a))
@@ -217,6 +228,22 @@ class ListView:
     def build(self, items):
         return self.rows_by_day(items)
 
+    BY_DAY = True
+
+    def phone_rows(self, start=0):
+        """Rows from number start to self.shown, and a button while there are more."""
+        out, last = [], day(self.all[start - 1]["ts"]) if start else None
+        for a in self.all[start:self.shown]:
+            if self.BY_DAY and day(a["ts"]) != last:
+                last = day(a["ts"])
+                out.append(ft.Container(ft.Text(last, size=14, weight=BOLD), padding=ft.Padding.only(left=4, top=6 if start or out else 0)))
+            out.append(self.row(a) if self.BY_DAY else ft.Row([self.tile(a)]))
+        if len(self.all) > self.shown:
+            out.append(ft.Row([ft.OutlinedButton("Prikaži još", icon=ft.Icons.EXPAND_MORE, on_click=self.more)],
+                              alignment=ft.MainAxisAlignment.CENTER))
+        self.order = self.all[:self.shown]
+        return out
+
     def by_section(self, items):
         return [a for a in items if self.section in ("All", a["section"])]
 
@@ -245,6 +272,15 @@ class TopView(ListView):
         return [self.app.best(g) for _, g in ranked[:49]]
 
     drawn = 0                            # columns on screen now
+    BY_DAY = False
+
+    def phone_rows(self, start=0):
+        self.drawn = self.cols()
+        if self.drawn > 1:               # a tablet, or a phone on its side: the grid, all at once
+            self.shown = len(self.all)
+            return self.build(self.all)
+        return super().phone_rows(start)
+
     PIC = (570, 270)
 
     def rows_by_day(self, items):

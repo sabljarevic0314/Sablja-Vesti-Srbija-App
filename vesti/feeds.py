@@ -13,7 +13,7 @@ import requests
 from lxml import etree
 
 from . import store
-from .config import HEADERS
+from .config import HEADERS, PHONE
 from .text import is_promo, latin, section, strip
 
 _MONTHS = {"jan": "Jan", "feb": "Feb", "mar": "Mar", "apr": "Apr", "maj": "May", "jun": "Jun", "jul": "Jul", "avg": "Aug",
@@ -136,7 +136,7 @@ def refresh(sources):
         except Exception as e:
             return job, [], e
 
-    with ThreadPoolExecutor(12) as pool:
+    with ThreadPoolExecutor(6 if PHONE else 12) as pool:
         for (s, _, _), items, err in pool.map(run, jobs):
             if err is None:
                 ok.add(s.id)

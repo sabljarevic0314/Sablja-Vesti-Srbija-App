@@ -21,10 +21,13 @@ def latin(s):
     return _CAP.sub(cap, s).translate(_TABLE) if s else s
 
 
+_PLAIN = str.maketrans("čćžš", "cczs")
+
+
 def fold(s):
     """For searching: Latin, lower case, no diacritics."""
     s = latin(s or "").lower().replace("đ", "dj")
-    return s.translate(str.maketrans("čćžš", "cczs"))
+    return s.translate(_PLAIN)
 
 
 def strip(s):
@@ -175,15 +178,30 @@ def cluster(arts, threshold=0.36, window=30 * 3600):
         norm = math.sqrt(sum(x * x for x in v.values())) or 1
         vecs.append({t: x / norm for t, x in v.items()})
     common = max(25, n * 0.06)
-    index, groups, of = defaultdict(list), [], {}
+    # A pair is compared only when it shares a less common word. Those products are summed straight from the index;
+    # the few common words are added only where they could still lift the pair over 0.12.
+    rare = [[(t, x) for t, x in v.items() if df[t] <= common] for v in vecs]
+    often = [{t: x for t, x in v.items() if df[t] > common} for v in vecs]
+    rest = [math.sqrt(sum(x * x for x in v.values())) for v in often]
+    index, start, groups, of = defaultdict(list), defaultdict(int), [], {}
     for i in sorted(range(len(arts)), key=lambda i: arts[i]["ts"]):
-        sims = defaultdict(float)
-        cands = {j for t in vecs[i] if df[t] <= common for j in index[t] if arts[i]["ts"] - arts[j]["ts"] < window}
-        for j in cands:
-            small, big = sorted((vecs[i], vecs[j]), key=len)
-            s = sum(x * big.get(t, 0) for t, x in small.items())
-            if s > 0.12:
-                sims[of[j]] += s
+        near, since = defaultdict(float), arts[i]["ts"] - window
+        for t, x in rare[i]:
+            posts, k = index[t], start[t]
+            while k < len(posts) and arts[posts[k][0]]["ts"] <= since:
+                k += 1                                    # too old for this one, and so for all that follow
+            start[t] = k
+            for j, y in posts[k:] if k else posts:
+                near[j] += x * y
+        sims, mine, most = defaultdict(float), often[i], rest[i]
+        for j, s in near.items():
+            if s + most * rest[j] > 0.12:
+                other = often[j]
+                for t, x in mine.items():
+                    if t in other:
+                        s += x * other[t]
+                if s > 0.12:
+                    sims[of[j]] += s
         best = max(sims, key=lambda g: sims[g] / len(groups[g]), default=None)
         if best is not None and sims[best] / len(groups[best]) >= threshold:
             groups[best].append(i)
@@ -191,6 +209,6 @@ def cluster(arts, threshold=0.36, window=30 * 3600):
             best = len(groups)
             groups.append([i])
         of[i] = best
-        for t in vecs[i]:
-            index[t].append(i)
+        for t, x in rare[i]:
+            index[t].append((i, x))
     return [[arts[i] for i in reversed(g)] for g in groups]

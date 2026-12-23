@@ -75,7 +75,7 @@ Aplikacija nije povezana ni sa jednim medijem. Svi tekstovi, slike i snimci prip
 
 ## Run from source
 
-Python 3.14, Windows.
+The Windows app is Python 3.14 (below). The Android app is Flutter: see [phone/README.md](phone/README.md).
 
 ```powershell
 python -m venv .venv
@@ -92,7 +92,7 @@ Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 ```powershell
 .venv\Scripts\python -m pip install pyinstaller flet-cli==1.1.2
 .\build.ps1        # -> dist\SabljaVestiSrbija.exe and dist\SabljaVestiSrbija-Setup.exe
-.\build_apk.ps1    # -> dist\SabljaVestiSrbija-1.0.0.apk (needs flet-cli, not Inno Setup)
+.\phone\build.ps1  # -> dist\SabljaVestiSrbija-1.0.0.apk (needs Flutter and the Android SDK)
 ```
 
 ## Licence

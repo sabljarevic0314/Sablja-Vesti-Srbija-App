@@ -314,17 +314,18 @@ def og_image(page):
 
 
 def fill_images(sources, limit=120):
-    """Outlets whose feeds carry no pictures: look each new article's picture up once, a few at a time."""
+    """Outlets whose feeds carry no pictures: look each new article's picture up once, a few at a time.
+    Returns {article id: picture}."""
     def one(a):
         try:
             img = og_image(page_html(a["link"]))
         except Exception:
             img = ""
         store.set_image(a["id"], img or "none")
+        return a["id"], img or ""
     todo = store.without_image(sources, limit)
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(one, todo))
-    return len(todo)
+        return dict(pool.map(one, todo))
 
 
 def _find_file(m):

@@ -49,6 +49,7 @@ class App:
         self.resized = None               # window width from the last resize: page.width still holds the old one during the event
         self.layout = "full"              # the list: full, compact (beside an open article) or hidden (behind it)
         self.cur = None
+        self.fresh = set()                # views built from the data as it is now (PhoneApp keeps them)
         self.outlet, self.mine = None, []  # the outlet picked in the sidebar, and its articles
 
     @property
@@ -121,6 +122,7 @@ class App:
             data = {**data, "mine": self.mine}
         self.__dict__.update(data)
         self.waiting = None
+        self.fresh.clear()
         self.errors = {k: e for k, e in self.errors.items() if k in self._srcs and self._srcs[k].enabled}
         if self.outlet and not self.source({"source": self.outlet}).enabled:
             self.outlet, self.mine = None, []         # it was switched off under Sources
@@ -139,6 +141,7 @@ class App:
         self.mine = mine
         v = self.views["Latest" if sid else self.cur]
         v.restart()
+        self.fresh -= {"Latest", self.cur}
         self.show("Latest" if sid else self.cur)
         self.page.update()
 
@@ -156,6 +159,7 @@ class App:
         self.busy = True
         self.status()
         if not self.arts:
+            self.fresh.clear()
             self.draw()
         self.page.update()
         try:
@@ -166,25 +170,33 @@ class App:
                 self.updated = time.time()
                 store.set_meta("updated", self.updated)
             await asyncio.to_thread(self.pics.trim)
-            data = await asyncio.to_thread(self._compute)
+            data = self.waiting                       # nothing new: no need to group everything again
+            if new or only or not self.arts:
+                data = await asyncio.to_thread(self._compute)
         finally:
             self.busy = False
         if quiet and self.arts and self.cur in NEWS:
             if new:
                 self.waiting = data
         else:
-            self._apply(data)
+            if data:
+                self._apply(data)
+            else:
+                self.fresh.clear()                    # "pre 5 min" moves on
+                self.draw()
             if errors and len(errors) == len(srcs):
                 self.toast("Sajtovi sa vestima nisu dostupni. Proverite internet vezu.", error=True)
         self.status()
         self.page.update()
-        if await asyncio.to_thread(article.fill_images, [s.id for s in srcs]):
-            data = await asyncio.to_thread(self._compute)
-            if self.reader.a is not None or quiet:
-                self.waiting = data                   # shown the next time a list is opened
-            else:
-                self._apply(data)
-            self.page.update()
+        found = await asyncio.to_thread(article.fill_images, [s.id for s in srcs])
+        if any(found.values()):
+            for lst in (self.arts, self.deep, self.mine, *((self.waiting[k] for k in ("arts", "deep", "mine")) if self.waiting else ())):
+                for a in lst:
+                    a["image"] = found.get(a["id"]) or a["image"]
+            self.fresh.clear()
+            if self.reader.a is None and not quiet:   # else shown the next time a list is opened
+                self.draw()
+                self.page.update()
 
     async def refresh_click(self, e=None):
         await self.refresh()
@@ -321,9 +333,10 @@ class App:
         if not a["read"]:
             a["read"] = 1
             store.mark(a["id"], "read", True)
-        t = self.views[self.cur].titles.get(a["id"]) if hasattr(self.views[self.cur], "titles") else None
-        if t is not None:
-            t.color = MUTED
+        for v in self.views.values():
+            t = getattr(v, "titles", {}).get(a["id"])
+            if t is not None:
+                t.color = MUTED
         v, was = self.views[self.cur], self.compact
         self.reader.control.visible = True
         self.fit_reader()
@@ -386,10 +399,12 @@ class App:
     def toggle_saved(self, a):
         a["saved"] = int(not a["saved"])
         store.mark(a["id"], "saved", a["saved"])
-        b = getattr(self.views[self.cur], "marks", {}).get(a["id"])
-        if b is not None:
-            b.icon = ft.Icons.BOOKMARK if a["saved"] else ft.Icons.BOOKMARK_BORDER
-            b.icon_color = PRIMARY if a["saved"] else MUTED
+        self.fresh.discard("Saved")
+        for v in self.views.values():
+            b = getattr(v, "marks", {}).get(a["id"])
+            if b is not None:
+                b.icon = ft.Icons.BOOKMARK if a["saved"] else ft.Icons.BOOKMARK_BORDER
+                b.icon_color = PRIMARY if a["saved"] else MUTED
         for lst in (self.arts, self.deep, self.mine):            # Saved and Search hold their own copies
             for x in lst:
                 if x["id"] == a["id"]:

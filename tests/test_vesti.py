@@ -327,3 +327,30 @@ def test_phone_pages_open_over_the_list():
     assert len(page.views) == 2
     app.back()
     assert len(page.views) == 1 and app.reader.a is None and app.cur == "Latest"
+
+
+def test_phone_tabs_stay_built(monkeypatch):
+    from types import SimpleNamespace
+
+    from vesti.ui import news, phone
+    monkeypatch.setattr(news, "PAGE", 16)                    # as on a phone
+    page = SimpleNamespace(views=[], window=None, width=360, height=760, update=lambda *c: None, bgcolor=None, navigation_bar=None,
+                           add=lambda *c: page.views.append(c), run_task=lambda *a: None, show_dialog=lambda d: None)
+    app = phone.PhoneApp(page)
+    app.build()
+    app.arts = [{**art(f"r{i}", f"Naslov {i}", "n1", hours=i / 10), "link": "x", "image": "", "saved": 0, "read": 0, "promo": 0} for i in range(40)]
+    app.groups = [[a] for a in app.arts]
+    app.fresh.clear()
+    app.show("Latest")
+    v = app.views["Latest"]
+    rows = list(v.list.controls)
+    assert 0 < len(v.order) < 40                              # only the first rows, the others as you scroll
+    app.show("Top")
+    app.show("Latest")
+    assert all(a is b for a, b in zip(rows, v.list.controls, strict=True)) and v.control.visible     # not built again
+    monkeypatch.setattr(type(v.list), "update", lambda self: None)
+    while v.shown < 40:
+        v.more()
+    assert [a["id"] for a in v.order] == [f"r{i}" for i in range(40)] and v.list.controls[1] is rows[1]
+    app.open(app.arts[0])
+    assert v.titles["r0"].color == phone.ft.Colors.ON_SURFACE_VARIANT

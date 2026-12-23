@@ -1,7 +1,10 @@
 """The phone shell (Android): tabs at the bottom; an article, Mediji and Podešavanja open as pages the back button closes.
 
 Same data, lists and reader as on Windows (`App`). The list under a page is never touched, so it stays where it was.
+Every tab stays built once made (`self.fresh`): a tap only changes which one is visible, and sends next to nothing.
 """
+
+import asyncio
 
 import flet as ft
 
@@ -36,7 +39,10 @@ class PhoneApp(App):
             self.button(ft.Icons.RSS_FEED, LABEL["Sources"], lambda e: self.show("Sources")),
             self.button(ft.Icons.SETTINGS_OUTLINED, "Podešavanja", lambda e: self.show("Settings"))], spacing=0),
             padding=ft.Padding.only(left=16, right=6, top=6, bottom=6))
-        self.body = ft.Container(expand=True)
+        for n, _, _ in TABS:
+            self.views[n].control.visible = False
+        self.body = ft.Stack([self.views[n].control for n, _, _ in TABS], fit=ft.StackFit.EXPAND, expand=True)
+        self._listed, self._warm = None, 0
         self.outlets = ft.ListView(expand=True, spacing=2, padding=ft.Padding.only(left=12, right=12, bottom=16))
         self.side = ft.Container(width=0)                     # the outlets are in a sheet here
         self.sheet = None
@@ -75,7 +81,7 @@ class PhoneApp(App):
             self.close_reader()
         else:
             self.pop()
-            self.draw()
+            self.draw()                                       # what changed under Mediji or Podešavanja
         self.page.update()
 
     def show(self, name):
@@ -93,9 +99,50 @@ class PhoneApp(App):
         self.page.update()
 
     def draw(self):
-        super().draw()
+        v = self.views[self.cur]
+        one = self.outlet if self.cur == "Latest" else None
+        self.title.value = self.source({"source": one}).name if one else v.TITLE
+        listed = one, [s.id for s in self._srcs.values() if s.enabled]
+        if listed != self._listed:
+            self._listed = listed
+            self.draw_outlets(one)
+        self.fit_side()
+        self.make(self.cur)
+        for n, _, _ in TABS:
+            self.views[n].control.visible = n == self.cur
+        self.status()
         if self.over:
             self.views[self.over].show()                      # e.g. article counts under Mediji
+
+    def make(self, name):
+        if name not in self.fresh:
+            self.views[name].show()
+            self.fresh.add(name)
+
+    def _apply(self, data):
+        super()._apply(data)
+        self.page.run_task(self.warm)
+
+    async def warm(self):
+        """Build the other news tabs while nothing else happens, so the first tap on them is quick too."""
+        self._warm += 1
+        mine = self._warm
+        for n in NEWS:
+            await asyncio.sleep(0.5)
+            if mine != self._warm or self.busy or self.pushed:
+                return
+            if n not in self.fresh:
+                self.make(n)
+                self.page.update()
+
+    def on_resize(self, e):
+        self.resized = e.width
+        top = self.views["Top"]
+        if top.drawn and top.cols() != top.drawn:
+            top.restart(top.section)
+            self.fresh.discard("Top")
+            self.draw()
+        self.page.update()
 
     def restyle(self):
         super().restyle()

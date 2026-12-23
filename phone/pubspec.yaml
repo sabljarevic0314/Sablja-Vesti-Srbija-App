@@ -1,0 +1,25 @@
+name: sablja_vesti_srbija
+description: "Vesti iz srpskih medija u jednoj aplikaciji"
+publish_to: 'none'
+version: 1.0.0+10000
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  html: ^0.15.8
+  path_provider: ^2.1.7
+  sqflite: ^2.4.8
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.8
+
+flutter:
+  uses-material-design: true
