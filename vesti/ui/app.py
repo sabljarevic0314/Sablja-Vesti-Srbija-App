@@ -16,6 +16,7 @@ from .news import DeepView, LatestView, SavedView, SearchView, TopView
 from .reader import Reader
 from .settings import SettingsView
 from .sources_view import SourcesView
+from .welcome import welcome
 
 NAV = [("Top", ft.Icons.LOCAL_FIRE_DEPARTMENT_OUTLINED, ft.Icons.LOCAL_FIRE_DEPARTMENT),
        ("Latest", ft.Icons.NEWSPAPER_OUTLINED, ft.Icons.NEWSPAPER),
@@ -95,7 +96,7 @@ class App:
         return out
 
     def _outlet_articles(self, sid, arts):
-        """One outlet's articles as far back as they are kept, sharing the rows (read marks, groups) already loaded for the last 3."""
+        """One outlet's articles as far back as they are kept, sharing the rows (read marks, groups) already loaded."""
         if not sid:
             return []
         have = {a["id"]: a for a in arts}
@@ -105,7 +106,7 @@ class App:
 
     def _compute(self):
         on, picked = sources.enabled(), self.outlet
-        arts = self.prepare(store.recent(on, 72))
+        arts = self.prepare(store.recent(on, store.keep_days() * 24))
         groups = cluster(arts)
         guess_sections(arts, groups)
         have = {a["id"]: a for a in arts}
@@ -400,7 +401,7 @@ class App:
             self.draw()
         self.toast("Sačuvano" if a["saved"] else "Uklonjeno iz sačuvanih")
         if a["saved"]:
-            self.page.run_task(asyncio.to_thread, article.keep, a)
+            self.page.run_task(asyncio.to_thread, lambda: self.pics.keep(a, article.keep(a)))
 
     # ----- small things -----
     def restyle(self):
@@ -454,6 +455,7 @@ def shell(page):
 
 async def main(page: ft.Page):
     app = shell(page)
+    await welcome(page)
     app.busy = not store.meta("updated")              # first run: show that it is loading, not "no news"
     app.build()
     page.update()

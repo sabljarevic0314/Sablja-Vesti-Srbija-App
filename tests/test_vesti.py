@@ -183,10 +183,10 @@ def test_one_outlet():
     from vesti.ui.app import App
     now = art("n-now", "Danas novo", "one")
     store.add([{**x, "link": "https://x.rs/" + x["id"], "image": "", "content": "", "promo": 0} for x in
-               (now, art("n-old", "Pre pet dana", "one", hours=120), art("n-other", "Drugi list", "two"))])
+               (now, art("n-old", "Pre dva dana", "one", hours=60), art("n-other", "Drugi list", "two"))])
     me = SimpleNamespace(prepare=lambda rows: rows)
     mine = App._outlet_articles(me, "one", [now])
-    assert {a["id"] for a in mine} == {"n-now", "n-old"}       # only this outlet, and further back than Latest
+    assert {a["id"] for a in mine} == {"n-now", "n-old"}       # only this outlet
     assert next(a for a in mine if a["id"] == "n-now") is now  # the same row, so read and saved marks agree
     assert App._outlet_articles(me, None, [now]) == []
 
@@ -209,11 +209,11 @@ def test_serbian_counts():
     assert set(TOPICS) == {"All", *SECTIONS} and list(REFRESH) == list(REFRESH_SR)
 
 
-def test_storage_is_kept_7_or_30_days():
+def test_storage_is_kept_2_or_3_days():
     from vesti.ui import core
     base = dict(source="n1", title="T", summary="", content="", image="", section="", promo=0)
-    rows = [{**base, "id": f"keep{d}", "link": f"keep{d}", "ts": int(time.time() - d * 86400)} for d in (3, 10, 40)]
-    pics = [core.CACHE / f"keep{d}.jpg" for d in (3, 10, 40)]
+    rows = [{**base, "id": f"keep{d}", "link": f"keep{d}", "ts": int(time.time() - d * 86400)} for d in (1, 2.5, 5)]
+    pics = [core.CACHE / f"keep{d}.jpg" for d in (1, 2.5, 5)]
 
     def left(days):
         store.setv("keep", days)
@@ -226,8 +226,49 @@ def test_storage_is_kept_7_or_30_days():
         ids = {r["id"] for r in store.everything()}
         assert [r["id"] in ids for r in rows] == [p.exists() for p in pics]
         return sum(p.exists() for p in pics)
-    assert store.keep_days() == 7                             # unless chosen otherwise
-    assert left("30") == 2 and left("7") == 1
+    assert store.keep_days() == 3                             # unless chosen otherwise
+    assert left("3") == 2 and left("2") == 1
+
+
+def test_saved_article_keeps_its_pictures():
+    import hashlib
+
+    from vesti.ui import core
+    base = dict(source="n1", title="T", summary="", section="", promo=0, link="x", ts=int(time.time() - 9 * 86400))
+    store.add([{**base, "id": "pic-saved", "image": "https://x.rs/a.jpg?a=1&b=2", "content": ""},
+               {**base, "id": "pic-not", "image": "https://x.rs/c.jpg", "content": ""}])
+    store.mark("pic-saved", "saved", True)
+    store.save_content("pic-saved", article.to_html([("img", article.Media("https://x.rs/b.jpg?w=1&h=2", "", ""))]))
+    files = [core.CACHE / f"{hashlib.sha1(u.encode()).hexdigest()}.340.jpg"
+             for u in ("https://x.rs/a.jpg?a=1&b=2", "https://x.rs/b.jpg?w=1&h=2", "https://x.rs/c.jpg")]
+    for everything in (False, True):
+        for f in files:
+            f.write_bytes(b"x")
+            os.utime(f, (base["ts"], base["ts"]))
+        core.Pics.trim(everything)
+        assert [f.exists() for f in files] == [True, True, False]
+
+
+def test_first_start_asks_for_outlets():
+    import asyncio
+    from types import SimpleNamespace
+
+    from vesti.ui.welcome import Welcome, welcome
+
+    async def go():
+        page = SimpleNamespace(controls=[], add=lambda c: page.controls.append(c))
+        w = Welcome(page)
+        assert w.boxes["n1"].value and not w.boxes["rts"].value   # the usual ones are ticked already
+        w.set(False)
+        assert w.go.disabled
+        w.boxes["rts"].value = True
+        w.count()
+        w.finish()
+        assert set(sources.enabled()) == {"rts"} and w.done.is_set()
+        await welcome(page)                                   # answered: never asked again
+        assert not page.controls
+    asyncio.run(go())
+    store.setv("on", {})
 
 
 def test_outlets_switch_in_place_and_fetch_once():

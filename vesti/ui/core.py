@@ -13,6 +13,7 @@ import flet as ft
 import requests
 from PIL import Image, ImageOps
 
+from ..article import saved_pictures
 from ..config import CACHE, HEADERS
 from ..store import S, keep_days
 
@@ -114,12 +115,13 @@ class Pics:
         threading.Thread(target=self.trim, daemon=True).start()
 
     @staticmethod
-    def trim():
-        """Delete pictures past their days."""
+    def trim(everything=False):
+        """Delete pictures past their days (or all), except those in saved articles."""
         oldest = time.time() - keep_days() * 86400
+        saved = {hashlib.sha1(u.encode()).hexdigest() for u in saved_pictures()}
         for f in CACHE.glob("*.*"):
             try:
-                if f.stat().st_mtime < oldest:
+                if f.name.split(".")[0] not in saved and (everything or f.stat().st_mtime < oldest):
                     f.unlink()
             except OSError:
                 pass
@@ -151,6 +153,18 @@ class Pics:
         except OSError:
             pass                                          # not cached, still shown
         return out.getvalue()
+
+    def keep(self, a, blocks):
+        """Download the pictures of an article being saved, at the sizes the list and the reader use, to have them offline."""
+        want = [(a["image"], s, False) for s in ((340, 220), (1120, 630))]
+        want += [(t.url, (1120, 900), True) for k, t in blocks if k == "img"][:25]
+        want += [(t.poster, (1121, 630), False) for k, t in blocks if k == "video"]
+        for url, size, whole in want:
+            if url and url != "none":
+                try:
+                    self._get(url, size, whole)
+                except Exception:
+                    pass                                  # the text is saved all the same
 
     def box(self, url, src, size=(560, 315), radius=0, **kw):
         """A picture area. Until (or unless) there is a picture it shows the outlet's name on its colour."""

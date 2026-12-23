@@ -302,7 +302,7 @@ class LatestView(ListView):
 
     def nothing(self):
         if self.app.outlet and self.section == "All" and not self.app.busy:
-            return empty(ft.Icons.INBOX_OUTLINED, "Nema ničega iz ovog medija", f"U poslednjih {store.keep_days()} dana nije ništa objavio.")
+            return empty(ft.Icons.INBOX_OUTLINED, "Nema ničega iz ovog medija", f"U poslednja {store.keep_days()} dana nije ništa objavio.")
         return super().nothing()
 
 
@@ -318,7 +318,7 @@ class DeepView(ListView):
     def show(self):
         names = [s.name for s in self.app._srcs.values() if s.deep and s.enabled]
         names = " i ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
-        self.about.value = (f"Istraživačke priče i provere činjenica iz poslednjih {store.keep_days()} dana: {names}. Ovi mediji objavljuju ređe, "
+        self.about.value = (f"Istraživačke priče i provere činjenica iz poslednja {store.keep_days()} dana: {names}. Ovi mediji objavljuju ređe, "
                             "pa im se tekstovi lako izgube među dnevnim vestima." if names else "")
         super().show()
 
@@ -328,8 +328,8 @@ class DeepView(ListView):
     def nothing(self):
         if self.app.busy and not self.app.arts:
             return super().nothing()
-        return empty(ft.Icons.TRAVEL_EXPLORE, "Nema istraživanja", "Uključite CINS, BIRN, KRIK, Istinomer ili "
-                     "Raskrikavanje u odeljku Mediji.")
+        return empty(ft.Icons.TRAVEL_EXPLORE, "Nema istraživanja", f"U poslednja {store.keep_days()} dana nije ništa objavljeno. Proverite i da li su "
+                     "CINS, BIRN, KRIK, Istinomer i Raskrikavanje uključeni u odeljku Mediji.")
 
 
 class SavedView(ListView):
@@ -369,7 +369,7 @@ class SearchView(ListView):
         self._index = None
 
     def show(self):
-        self.field.hint_text = f"Pretražite sve članke iz poslednjih {store.keep_days()} dana"
+        self.field.hint_text = f"Pretražite sve članke iz poslednja {store.keep_days()} dana"
         super().show()
         n = len(self.found)
         self.info.value = plural(n, "članak", "članka", "članaka") if self.query else ""

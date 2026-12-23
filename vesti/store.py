@@ -5,7 +5,7 @@ import sqlite3
 import threading
 import time
 
-from .config import DB_FILE, DEFAULTS
+from .config import DB_FILE, DEFAULTS, KEEP_SR
 
 _lock = threading.RLock()
 _db = sqlite3.connect(DB_FILE, check_same_thread=False)
@@ -33,6 +33,8 @@ def set_meta(k, v):
 
 
 _settings.update(meta("settings", {}))
+if _settings.get("keep") not in KEEP_SR:
+    _settings.pop("keep", None)       # 7 or 30 days, from an earlier build
 
 
 if meta("topics", 1) < 2:         # data from the first build: topics are worked out better. Drop the doubtful ones and read every feed afresh.

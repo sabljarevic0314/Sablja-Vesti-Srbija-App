@@ -45,7 +45,7 @@ class SourcesView:
             err = self.app.errors.get(sid) if s.enabled else None
             n = self.app.counts.get(sid, 0)
             switch.value = s.enabled
-            note.value = (err or (plural(n, "članak", "članka", "članaka") + " za 3 dana" if sid not in self.fresh else "Preuzimam vesti")
+            note.value = (err or (plural(n, "članak", "članka", "članaka") + f" za {store.keep_days()} dana" if sid not in self.fresh else "Preuzimam vesti")
                           if s.enabled else urlsplit(s.feeds[0][0]).netloc.removeprefix("www."))
             note.color, note.tooltip = ft.Colors.ERROR if err else MUTED, err
 

@@ -24,6 +24,6 @@ TOPICS = {"All": "Sve", "Politics": "Politika", "Economy": "Ekonomija", "Society
           "Region": "Region", "Sport": "Sport", "Culture": "Kultura", "Tech": "Tehnologija", "Life": "Život"}   # as shown
 REFRESH_SR = {"5 minutes": "5 minuta", "10 minutes": "10 minuta", "30 minutes": "30 minuta", "Only when I ask": "Samo ručno"}
 REFRESH = {"5 minutes": 5, "10 minutes": 10, "30 minutes": 30, "Only when I ask": 0}
-KEEP_SR = {"7": "7 dana", "30": "30 dana"}       # how long unsaved articles and pictures stay
+KEEP_SR = {"2": "2 dana", "3": "3 dana"}       # how long unsaved articles and pictures stay
 DEFAULTS = {"theme": "Black", "start_fullscreen": False, "latin": True, "group": True, "hide_promo": True,
-            "refresh": "10 minutes", "keep": "7", "text_size": 17 if PHONE else 19, "muted": [], "on": {}, "custom": []}
+            "refresh": "10 minutes", "keep": "3", "text_size": 17 if PHONE else 19, "muted": [], "on": {}, "custom": []}

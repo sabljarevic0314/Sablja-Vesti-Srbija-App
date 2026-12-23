@@ -391,8 +391,17 @@ def to_html(got):
     return "".join(out)
 
 
+def saved_pictures():
+    """Addresses of the pictures in saved articles: these are never cleaned up."""
+    urls = set()
+    for a in store.saved():
+        urls |= {a["image"], *(unescape(u) for u in re.findall(r'(?:src|poster)="([^"]+)"', store.content(a["id"])))}
+    return urls - {"", "none"}
+
+
 def keep(a):
-    """Store a saved article's text for offline reading (pictures and videos by address)."""
+    """Store a saved article's text for offline reading, pictures and videos by address. Returns its blocks."""
     got, full = load(a)
     if full:
         store.save_content(a["id"], to_html(got))
+    return got

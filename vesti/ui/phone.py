@@ -42,8 +42,9 @@ class PhoneApp(App):
         self.sheet = None
         self.main = ft.Column([header, self.new_row, ft.RefreshIndicator(self.body, on_refresh=self.refresh_click, expand=True)],
                               spacing=0, expand=True)
+        # no height: Flet would fix the whole bar to it, leaving no room for Android's own buttons below
         self.rail = page.navigation_bar = ft.NavigationBar(
-            selected_index=0, height=68, label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
+            selected_index=0, label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
             destinations=[ft.NavigationBarDestination(icon=i, selected_icon=s, label=LABEL[n]) for n, i, s in TABS],
             on_change=lambda e: self.show(TABS[e.control.selected_index][0]))
         page.add(ft.SafeArea(self.main, expand=True))
@@ -109,7 +110,8 @@ class PhoneApp(App):
         self.filter_b.icon_color = PRIMARY if on else None
 
     def choose_outlet(self, e=None):
-        self.sheet = ft.BottomSheet(ft.Container(self.outlets, height=min(560, (self.page.height or 700) * 0.7)),
+        tall = min(38 * len(self.outlets.controls) + 20, (self.page.height or 700) * 0.7)
+        self.sheet = ft.BottomSheet(ft.SafeArea(ft.Container(self.outlets, height=tall)),
                                     show_drag_handle=True, draggable=True, scrollable=True)
         self.page.show_dialog(self.sheet)
 

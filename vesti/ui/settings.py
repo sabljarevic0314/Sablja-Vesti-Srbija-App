@@ -2,12 +2,11 @@
 
 import asyncio
 import os
-import shutil
 
 import flet as ft
 
 from .. import __version__, sources, store
-from ..config import APP_NAME, CACHE, DATA, KEEP_SR, REFRESH_SR
+from ..config import APP_NAME, DATA, KEEP_SR, REFRESH_SR
 from .core import BOLD, PRIMARY, card, muted
 
 
@@ -73,7 +72,7 @@ class SettingsView:
 
     async def keep_changed(self):
         """Shorter: clean up now. Longer: read the feeds again for the older articles they still list."""
-        longer = store.keep_days() > 7
+        longer = store.keep_days() > 2
         self.app.toast(f"Članci i slike čuvaju se {store.keep_days()} dana")
         self.app.page.update()
         await asyncio.to_thread(store.forget_feeds if longer else store.prune)
@@ -85,16 +84,15 @@ class SettingsView:
 
     def data(self):
         def clear(e):
-            shutil.rmtree(CACHE, ignore_errors=True)
-            CACHE.mkdir(parents=True, exist_ok=True)
-            self.app.toast("Slike su obrisane")
+            self.app.pics.trim(everything=True)
+            self.app.toast("Slike su obrisane, osim onih u sačuvanim člancima")
         phone = self.app.phone
         where = "Sve ostaje na ovom telefonu i briše se sa aplikacijom." if phone else f"Sve ostaje na ovom računaru, u folderu {DATA}"
         folder = ft.OutlinedButton("Otvori folder sa podacima", icon=ft.Icons.FOLDER_OPEN, on_click=lambda e: os.startfile(DATA))
         return self.section("Podaci", ft.Icons.STORAGE,
                             self.row("Čuvaj članke i slike", self.dropdown("keep", KEEP_SR, 160,
                                                                            lambda: self.app.page.run_task(self.keep_changed)),
-                                     "Starije se samo briše. Sačuvani članci ostaju trajno."),
+                                     "Starije se samo briše. Sačuvani članci i njihove slike ostaju trajno."),
                             muted(f"{APP_NAME} {__version__}. {where}"),
                             ft.Row([*([] if phone else [folder]),
                                     ft.OutlinedButton("Obriši slike", icon=ft.Icons.DELETE_SWEEP, on_click=clear)], wrap=True))

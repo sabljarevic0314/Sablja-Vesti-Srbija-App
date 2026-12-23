@@ -32,8 +32,8 @@ Potreban je Android 7 ili noviji, na 64-bitnom (ARM) telefonu.
 - **Glavno**: vesti o kojima piše najviše medija, sa pregledom kako ih ko prenosi.
 - **Najnovije**: sve redom kako stiže, po temama i po mediju.
 - **Istraživanja**: CINS, BIRN, KRIK, Istinomer i Raskrikavanje.
-- **Sačuvano**: sačuvani članci ostaju trajno, a tekst se može čitati i bez interneta.
-- **Pretraga**: svi članci iz poslednjih 7 ili 30 dana, ćirilicom ili latinicom, sa kvačicama ili bez njih.
+- **Sačuvano**: sačuvani članci i njihove slike ostaju trajno i mogu se čitati i bez interneta.
+- **Pretraga**: svi članci iz poslednja 2 ili 3 dana, ćirilicom ili latinicom, sa kvačicama ili bez njih.
 - **Mediji**: uključite ili isključite svaki medij (ili sve odjednom) i dodajte bilo koji drugi RSS.
 
 Članak se otvara pored liste kao čist tekst, sa slikama na svom mestu. Video-snimci i objave sa društvenih
@@ -62,13 +62,13 @@ Na telefonu su odeljci na dnu ekrana, članak se otvara preko celog ekrana, a li
 | **Biznis, tehnologija i sport** | Forbes Srbija, Nova ekonomija, Sport Klub, PC Press, Benchmark, Biznis.rs*, BIF*, Mozzart Sport* |
 | **Ostali mediji** | RTS*, Politika*, NIN*, Euronews Srbija*, Tanjug*, Blic*, B92*, Telegraf*, Mondo*, Kurir*, Večernje novosti*, Republika*, Informer*, Alo* |
 
-\* Na početku isključeni; uključuju se na strani **Mediji**.
+Pri prvom pokretanju birate koje medije želite da pratite. \* Nisu unapred označeni. Izbor kasnije menjate na strani **Mediji**.
 
 ## Podaci i privatnost
 
 Članci i podešavanja čuvaju se samo na vašem uređaju: na Windowsu u `%LOCALAPPDATA%\Sablja Vesti Srbija`, gde
-ostaju i posle deinstalacije, a na Androidu u samoj aplikaciji, pa se brišu zajedno sa njom. Članci i slike se brišu posle 7 dana, ili posle 30 ako tako izaberete u podešavanjima;
-sačuvani članci ostaju trajno. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
+ostaju i posle deinstalacije, a na Androidu u samoj aplikaciji, pa se brišu zajedno sa njom. Članci i slike se brišu posle 3 dana, ili posle 2 ako tako izaberete u podešavanjima;
+sačuvani članci i njihove slike ostaju trajno. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
 koje oni koriste, pa oni vide vašu IP adresu kao i pri običnoj poseti.
 
 Aplikacija nije povezana ni sa jednim medijem. Svi tekstovi, slike i snimci pripadaju svojim vlasnicima.
