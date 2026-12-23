@@ -101,16 +101,18 @@ def _sheet(S: int, simple: bool, angle: float) -> Image.Image:
     return im.rotate(angle, resample=Image.BICUBIC, expand=True)
 
 
-def render(size: int) -> Image.Image:
+def render(size: int, full: bool = False) -> Image.Image:
+    """full: the gradient to the edges and the drawing smaller, for Android, which cuts its own shape (often a circle)."""
     simple = size <= 48
     S = max(size * 4, 1024)
     k = S / 1024
-    margin, radius = (24, 210) if simple else (56, 230)
+    margin, radius = (0, 0) if full else (24, 210) if simple else (56, 230)
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     mask = Image.new("L", (S, S), 0)
     ImageDraw.Draw(mask).rounded_rectangle([margin * k, margin * k, S - margin * k, S - margin * k],
                                            radius=radius * k, fill=255)
-    img.paste(_gradient(S), (0, 0), mask)
+    if not full:
+        img.paste(_gradient(S), (0, 0), mask)
 
     font = ImageFont.truetype(str(FONT), int((860 if simple else 760) * k))
     pos = (S / 2, S / 2 + (0 if simple else 10 * k))
@@ -142,6 +144,9 @@ def render(size: int) -> Image.Image:
     for s_img, p in sheets:
         img.alpha_composite(s_img, p)
     img.putalpha(Image.composite(img.getchannel("A"), Image.new("L", (S, S), 0), mask))
+    if full:
+        art, img = img.resize((int(S * 0.78),) * 2, Image.LANCZOS), _gradient(S).convert("RGBA")
+        img.alpha_composite(art, ((S - art.width) // 2,) * 2)
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -150,6 +155,8 @@ def main() -> None:
     big = render(1024)
     big.save(OUT / "icon.png")
     render(128).save(OUT / "logo.png")
+    render(1024, full=True).save(OUT / "icon_android.png")
+    big.save(OUT / "splash_android.png")
     sizes = [16, 24, 32, 48, 64, 128, 256]
     frames = {s: render(s) for s in sizes}
     frames[256].save(OUT / "icon.ico", sizes=[(s, s) for s in sizes], append_images=[frames[s] for s in sizes if s != 256])

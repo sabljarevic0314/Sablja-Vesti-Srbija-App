@@ -1,0 +1,37 @@
+# Only for the Android build (build_apk.ps1). Windows: requirements.txt and build.ps1. The version comes from vesti\__init__.py.
+[project]
+name = "sablja-vesti-srbija"
+version = "1.0.0"
+description = "Vesti iz srpskih medija u jednoj aplikaciji"
+requires-python = ">=3.14"
+dependencies = ["flet==1.1.2", "pillow", "lxml", "requests"]
+
+[tool.flet]
+product = "Sablja Vesti"
+company = "Sablja"
+copyright = "Sablja"
+org = "com.sablja"
+
+[tool.flet.app]
+path = "."
+module = "main"
+# data and build hold this PC's own articles: they must never ship
+exclude = ["build", "data", "dist", "tests", "tools", "installer", "README.md", "build.ps1",
+           "build_apk.ps1"]
+
+[tool.flet.android]
+adaptive_icon_background = "#a92e33"
+
+[tool.flet.splash]
+color = "#0f1012"
+dark_color = "#0f1012"
+
+[tool.flet.boot_screen]
+name = "flet"
+
+[tool.flet.boot_screen.flet]
+spinner_size = 32
+bgcolor_light = "#0f1012"
+bgcolor_dark = "#0f1012"
+spinner_color_light = "#ff7468"
+spinner_color_dark = "#ff7468"

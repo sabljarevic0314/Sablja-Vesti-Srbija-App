@@ -2,13 +2,15 @@
 
 # Sablja Vesti Srbija
 
-**Vesti iz 43 srpska medija u jednoj Windows aplikaciji.** Bez naloga, bez reklama u aplikaciji i bez praćenja.
+**Vesti iz 43 srpska medija u jednoj aplikaciji, za Windows i Android.** Bez naloga, bez reklama u aplikaciji i bez praćenja.
 Ista vest iz više medija stoji na jednom mestu, pa odmah vidite kako ko piše.
 
-*A Windows desktop reader for Serbian news: 43 outlets in one place, with the same story grouped across them.
+*A Windows and Android reader for Serbian news: 43 outlets in one place, with the same story grouped across them.
 The interface is in Serbian (Latin script).*
 
 ## Preuzimanje
+
+### Windows
 
 1. Otvorite [najnovije izdanje](../../releases/latest).
 2. Pod **Assets** preuzmite **`SabljaVestiSrbija-Setup.exe`** i pokrenite ga.
@@ -16,6 +18,14 @@ The interface is in Serbian (Latin script).*
    **More info → Run anyway**.
 
 Potreban je 64-bitni Windows. Administratorska prava nisu potrebna. Nova verzija se instalira preko stare.
+
+### Android
+
+1. Otvorite [najnovije izdanje](../../releases/latest) na telefonu.
+2. Pod **Assets** preuzmite **`SabljaVestiSrbija-1.0.0.apk`** i otvorite ga.
+3. Android će tražiti dozvolu za instaliranje iz pregledača: dozvolite, pa se vratite i potvrdite.
+
+Potreban je Android 7 ili noviji, na 64-bitnom (ARM) telefonu.
 
 ## Šta aplikacija radi
 
@@ -32,7 +42,9 @@ mreža prikazuju se kao kartice koje se otvaraju u pregledaču. Kada sajt daje s
 
 Uz to: ćirilica se po želji prikazuje kao latinica, promotivni članci se mogu sakriti, a tema može biti crna ili bela.
 
-### Prečice
+Na telefonu su odeljci na dnu ekrana, članak se otvara preko celog ekrana, a lista se osvežava povlačenjem nadole.
+
+### Prečice (Windows)
 
 | Taster | Radnja |
 | --- | --- |
@@ -54,8 +66,8 @@ Uz to: ćirilica se po želji prikazuje kao latinica, promotivni članci se mogu
 
 ## Podaci i privatnost
 
-Članci i podešavanja čuvaju se samo na vašem računaru, u `%LOCALAPPDATA%\Sablja Vesti Srbija`, i ostaju tu i
-posle deinstalacije. Članci i slike se brišu posle 7 dana, ili posle 30 ako tako izaberete u podešavanjima;
+Članci i podešavanja čuvaju se samo na vašem uređaju: na Windowsu u `%LOCALAPPDATA%\Sablja Vesti Srbija`, gde
+ostaju i posle deinstalacije, a na Androidu u samoj aplikaciji, pa se brišu zajedno sa njom. Članci i slike se brišu posle 7 dana, ili posle 30 ako tako izaberete u podešavanjima;
 sačuvani članci ostaju trajno. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
 koje oni koriste, pa oni vide vašu IP adresu kao i pri običnoj poseti.
 
@@ -80,6 +92,7 @@ Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 ```powershell
 .venv\Scripts\python -m pip install pyinstaller flet-cli==1.1.2
 .\build.ps1        # -> dist\SabljaVestiSrbija.exe and dist\SabljaVestiSrbija-Setup.exe
+.\build_apk.ps1    # -> dist\SabljaVestiSrbija-1.0.0.apk (needs flet-cli, not Inno Setup)
 ```
 
 ## Licence

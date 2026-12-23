@@ -245,7 +245,8 @@ def test_outlets_switch_in_place_and_fetch_once():
 
     async def go():
         page = SimpleNamespace(update=lambda: None, run_task=lambda f, *a: tasks.append(asyncio.create_task(f(*a))))
-        v = sources_view.SourcesView(SimpleNamespace(page=page, errors={}, counts={}, busy=False, typing=None, refresh=refresh, reload=reload))
+        v = sources_view.SourcesView(SimpleNamespace(page=page, errors={}, counts={}, busy=False, typing=None, refresh=refresh, reload=reload,
+                                                      phone=False))
         v.show()
         v.switch_all(False)
         first = v.rows["n1"][0]
@@ -264,3 +265,24 @@ def test_outlets_switch_in_place_and_fetch_once():
         assert calls[1:] == ["reload"]
     asyncio.run(go())
     store.setv("on", {})
+
+
+def test_phone_pages_open_over_the_list():
+    from types import SimpleNamespace
+
+    from vesti.ui.phone import PhoneApp
+    page = SimpleNamespace(views=[], window=None, width=360, height=760, update=lambda: None, bgcolor=None, navigation_bar=None,
+                           add=lambda *c: page.views.append(c), run_task=lambda *a: None, show_dialog=lambda d: None)
+    app = PhoneApp(page)
+    app.build()
+    a = dict(art("p1", "Naslov"), link="https://x.rs/a", image="", saved=0, read=1)
+    app.show("Latest")
+    app.show("Sources")
+    assert len(page.views) == 2 and app.cur == "Latest" and app.over == "Sources"
+    app.back()
+    app.reader.a = a
+    app.open(a)
+    app.open(dict(a, id="p2"))                                # the next article: the same page, not one more
+    assert len(page.views) == 2
+    app.back()
+    assert len(page.views) == 1 and app.reader.a is None and app.cur == "Latest"

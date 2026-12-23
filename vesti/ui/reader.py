@@ -25,7 +25,7 @@ class Reader:
         self.blocks, self.full, self.loading = [], True, False
         self.save_b = ft.IconButton(ft.Icons.BOOKMARK_BORDER, tooltip="Sačuvaj za kasnije",
                                     on_click=lambda e: self.app.toggle_saved(self.a))
-        self.bar = ft.Container(ft.Row([
+        self.bar = self.phone_bar() if app.phone else ft.Container(ft.Row([
             ft.IconButton(ft.Icons.CLOSE, tooltip="Zatvori (Esc)", on_click=lambda e: self.app.close_reader()),
             ft.IconButton(ft.Icons.CHEVRON_LEFT, tooltip="Prethodni članak (←)", on_click=lambda e: self.app.step(-1)),
             ft.IconButton(ft.Icons.CHEVRON_RIGHT, tooltip="Sledeći članak (→)", on_click=lambda e: self.app.step(1)),
@@ -37,12 +37,28 @@ class Reader:
         ], spacing=2), padding=ft.Padding.only(left=8, right=12, top=6, bottom=6))
         self.scroll = ft.Container(expand=True)
         self.control = ft.Container(ft.Column([self.bar, self.scroll], spacing=0), bgcolor=ft.Colors.SURFACE,
-                                    border=ft.Border.only(left=ft.BorderSide(1, LINE)), visible=False)
+                                    border=None if app.phone else ft.Border.only(left=ft.BorderSide(1, LINE)),
+                                    expand=app.phone, visible=False)
+
+    def phone_bar(self):
+        b = self.app.button
+        self.save_b.width = self.save_b.height = 44
+        return ft.Container(ft.Row([
+            b(ft.Icons.ARROW_BACK, "Nazad", self.app.back), ft.Container(expand=True),
+            b(ft.Icons.CHEVRON_LEFT, "Prethodni članak", lambda e: self.app.step(-1)),
+            b(ft.Icons.CHEVRON_RIGHT, "Sledeći članak", lambda e: self.app.step(1)),
+            b(ft.Icons.TEXT_DECREASE, "Manja slova", lambda e: self.resize(-1)),
+            b(ft.Icons.TEXT_INCREASE, "Veća slova", lambda e: self.resize(1)),
+            self.save_b, b(ft.Icons.OPEN_IN_NEW, "Otvori sajt", lambda e: self.browser())], spacing=0),
+            padding=ft.Padding.symmetric(horizontal=6, vertical=4))
 
     def browser(self, url=None):
         url = url or self.a["link"]
         if url.startswith(("http://", "https://")):
-            webbrowser.open(url)
+            if self.app.phone:
+                self.app.page.run_task(ft.UrlLauncher().launch_url, url)
+            else:
+                webbrowser.open(url)
 
     def video(self, m, src):
         """A card that plays the video in the browser."""
@@ -51,7 +67,7 @@ class Reader:
         said = host == "x.com" or "instagram.com/p/" in m.url          # a post, which may or may not hold a video
         play = ft.Container(ft.Icon(ft.Icons.PLAY_ARROW_ROUNDED, size=44, color="#ffffff"), width=68, height=68, border_radius=34,
                             bgcolor=ft.Colors.with_opacity(0.65, "#000000"), alignment=ft.Alignment.CENTER)
-        top = [ft.Stack([self.app.pics.box(m.poster, src, size=(1121, 630), height=340),
+        top = [ft.Stack([self.app.pics.box(m.poster, src, size=(1121, 630), height=self.pic_h()),
                          ft.Row([play], alignment=ft.MainAxisAlignment.CENTER)], alignment=ft.Alignment.CENTER,
                         fit=ft.StackFit.PASS_THROUGH)] if m.poster else []
         line = ft.Row([ft.Icon(ft.Icons.CHAT_BUBBLE_OUTLINE if said else ft.Icons.PLAY_CIRCLE_OUTLINE, size=20, color=PRIMARY),
@@ -62,6 +78,10 @@ class Reader:
                                       horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
                             border_radius=12, bgcolor=CARD, clip_behavior=ft.ClipBehavior.ANTI_ALIAS, ink=True,
                             tooltip="Otvori u pregledaču", on_click=lambda e: self.browser(m.url))
+
+    def pic_h(self):
+        """Height of a picture across the column: 340, on a phone in proportion to its width."""
+        return max(180, min(340, int((self.app.width - 32) * 0.56))) if self.app.phone else 340
 
     @staticmethod
     def note(text):
@@ -124,6 +144,9 @@ class Reader:
             body.append(self.note(f"{src.name}: ostatak članka nije dostupan u aplikaciji. Ceo tekst je na sajtu (dugme Otvori sajt)."))
         if pics > MOST_PICS:
             body.append(self.note(f"Na sajtu ima još {plural(pics - MOST_PICS, 'slika', 'slike', 'slika')} (dugme Otvori sajt)."))
+        phone = self.app.phone
+        if phone and not self.loading:
+            body.append(ft.Row([ft.FilledTonalButton("Otvori sajt", icon=ft.Icons.OPEN_IN_NEW, on_click=lambda e: self.browser())]))
         others = [x for x in self.app.group_of(a) if x["id"] != a["id"]]
         cover = []
         if others:
@@ -135,17 +158,17 @@ class Reader:
                            spacing=7),
                     ft.Text(x["title"], size=15, max_lines=3, overflow=ELLIPSIS, color=MUTED if x["read"] else None)], spacing=4),
                     padding=12, border_radius=12, bgcolor=CARD, ink=True, on_click=lambda e, x=x: self.app.open(x)))
-        pic = [self.app.pics.box(a["image"], src, size=(1120, 630), radius=16, height=340)] if a["image"] else []
+        pic = [self.app.pics.box(a["image"], src, size=(1120, 630), radius=16, height=self.pic_h())] if a["image"] else []
         inner = ft.Column([
             ft.Row([dot(src, 10), ft.Text(src.name, size=13, weight=BOLD), muted(full_date(a["ts"]), 12),
                     *([muted(f"· {TOPICS[a['section']]}")] if a["section"] else [])], spacing=8, wrap=True,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Text(a["title"], size=n * 2, weight=BOLD, selectable=True, style=ft.TextStyle(height=1.22)), *pic,
+            ft.Text(a["title"], size=n * 1.5 if phone else n * 2, weight=BOLD, selectable=True, style=ft.TextStyle(height=1.22)), *pic,
             ft.Container(ft.Column([*body, *cover], spacing=n + 5, horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
                          padding=ft.Padding.only(top=8))],
             spacing=20, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         wrap = ft.Container(ft.Container(inner, width=COLUMN), alignment=ft.Alignment.TOP_CENTER,
-                            padding=ft.Padding.only(left=32, right=32, top=16, bottom=60))
+                            padding=ft.Padding.only(left=16 if phone else 32, right=16 if phone else 32, top=8 if phone else 16, bottom=60))
         if keep and self.scroll.content is not None:
             self.scroll.content.controls = [wrap]
         else:

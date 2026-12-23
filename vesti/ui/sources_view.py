@@ -51,16 +51,18 @@ class SourcesView:
 
     def build(self):
         self.rows = dict.fromkeys(sources.all_sources())     # their order; outlet() fills them in
-        out = [card(ft.Row([self.total, ft.OutlinedButton("Uključi sve", icon=ft.Icons.DONE_ALL, on_click=lambda e: self.switch_all(True)),
-                            ft.OutlinedButton("Isključi sve", icon=ft.Icons.REMOVE_DONE, on_click=lambda e: self.switch_all(False))]))]
+        phone = self.app.phone
+        out = [card(*([self.total] if phone else []), ft.Row([*([] if phone else [self.total]), ft.OutlinedButton("Uključi sve", icon=ft.Icons.DONE_ALL, on_click=lambda e: self.switch_all(True)),
+                            ft.OutlinedButton("Isključi sve", icon=ft.Icons.REMOVE_DONE, on_click=lambda e: self.switch_all(False))], wrap=phone))]
         for g in sources.GROUPS:
             mine = [s for s in sources.all_sources().values() if s.group == g]
             if not mine:
                 continue
             out.append(card(ft.Text(g, size=16, weight=BOLD), muted(HINT[g]),
                             ft.ResponsiveRow([self.outlet(s) for s in mine], spacing=10, run_spacing=8)))
+        add = ft.FilledButton("Dodaj", icon=ft.Icons.ADD, on_click=self.add)
         out.append(card(ft.Text("Dodajte još jedan medij", size=16, weight=BOLD),
-                        ft.Row([self.url, self.name, ft.FilledButton("Dodaj", icon=ft.Icons.ADD, on_click=self.add)]), self.msg))
+                        *([ft.Row([self.url]), ft.Row([self.name, add])] if phone else [ft.Row([self.url, self.name, add])]), self.msg))
         self.control.controls = out
 
     def outlet(self, s):

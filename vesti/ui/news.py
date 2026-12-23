@@ -145,8 +145,23 @@ class ListView:
         n = len({x["source"] for x in self.app.group_of(a)})
         return [pill(plural(n, "medij", "medija", "medija"), ft.Icons.LAYERS_OUTLINED)] if n > 1 else []
 
+    def phone_row(self, a):
+        src = self.app.source(a)
+        return ft.Container(ft.Row([
+            ft.Column([ft.Row([dot(src), ft.Text(src.name, size=12, weight=ft.FontWeight.W_600, no_wrap=True, overflow=ELLIPSIS,
+                                                 expand=True, expand_loose=True), muted(age(a["ts"]), no_wrap=True)], spacing=7),
+                       self.headline(a, 16, 3),
+                       ft.Row([*self.count(a), muted(TOPICS[a["section"]] if a["section"] else "", no_wrap=True, overflow=ELLIPSIS,
+                                                     expand=True), self.mark(a)], spacing=8)], spacing=4, expand=True),
+            self.app.pics.box(a["image"], src, size=self.PIC, width=108, height=88, radius=10)],
+            spacing=12, vertical_alignment=ft.CrossAxisAlignment.START),
+            padding=ft.Padding.only(left=12, right=12, top=12, bottom=6), border_radius=16, bgcolor=CARD, ink=True,
+            on_click=lambda e: self.app.open(a))
+
     def row(self, a):
         """Compact row: picture, headline, start of the text."""
+        if self.app.phone:
+            return self.phone_row(a)
         sec = [muted(f"· {TOPICS[a['section']]}", no_wrap=True, overflow=ELLIPSIS, expand=True)] if a["section"] else []
         return ft.Container(ft.Row([
             self.app.pics.box(a["image"], self.app.source(a), size=(340, 220), width=170, height=110, radius=10),
@@ -243,6 +258,8 @@ class TopView(ListView):
         return next((a for a in items[:3] if a["image"]), items[0])
 
     def cols(self):
+        if self.app.phone:
+            return 1 if self.app.width < 620 else 2
         w = self.app.width - 88 - 184
         return 1 if w < 620 else 2 if w < 950 else 3 if w < 1600 else 4
 

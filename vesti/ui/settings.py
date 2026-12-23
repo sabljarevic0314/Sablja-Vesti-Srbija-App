@@ -8,7 +8,7 @@ import flet as ft
 
 from .. import __version__, sources, store
 from ..config import APP_NAME, CACHE, DATA, KEEP_SR, REFRESH_SR
-from .core import BOLD, PRIMARY, apply_theme, card, muted
+from .core import BOLD, PRIMARY, card, muted
 
 
 class SettingsView:
@@ -41,14 +41,17 @@ class SettingsView:
             store.setv(key, bool(e.control.value))
             if reload:
                 await self.app.reload()
+        if self.app.phone:                       # a switch's own label never wraps
+            return ft.Row([ft.Text(label, expand=True), ft.Switch(value=bool(store.S(key)), on_change=ch)], spacing=12)
         return ft.Switch(label=label, value=bool(store.S(key)), on_change=ch)
 
     def look(self):
         return self.section("Izgled", ft.Icons.PALETTE_OUTLINED,
-                            self.row("Tema", self.dropdown("theme", {"Black": "Tamna", "White": "Svetla"}, 160, lambda: apply_theme(self.app.page))),
+                            self.row("Tema", self.dropdown("theme", {"Black": "Tamna", "White": "Svetla"}, 160, self.app.restyle)),
                             self.switch("latin", "Prikaži ćirilične članke latinicom", reload=True),
-                            self.switch("start_fullscreen", "Pokreni preko celog ekrana (F11 uključuje i isključuje)"),
-                            muted("Prečice: F5 osveži · Ctrl+F pretraga · ← → prethodni i sledeći članak · Esc zatvori članak"))
+                            *([] if self.app.phone else [
+                                self.switch("start_fullscreen", "Pokreni preko celog ekrana (F11 uključuje i isključuje)"),
+                                muted("Prečice: F5 osveži · Ctrl+F pretraga · ← → prethodni i sledeći članak · Esc zatvori članak")]))
 
     def news(self):
         field = ft.TextField(label="Sakrij članke koji sadrže", hint_text="npr. rijaliti, horoskop", dense=True, expand=True,
@@ -85,11 +88,13 @@ class SettingsView:
             shutil.rmtree(CACHE, ignore_errors=True)
             CACHE.mkdir(parents=True, exist_ok=True)
             self.app.toast("Slike su obrisane")
+        phone = self.app.phone
+        where = "Sve ostaje na ovom telefonu i briše se sa aplikacijom." if phone else f"Sve ostaje na ovom računaru, u folderu {DATA}"
+        folder = ft.OutlinedButton("Otvori folder sa podacima", icon=ft.Icons.FOLDER_OPEN, on_click=lambda e: os.startfile(DATA))
         return self.section("Podaci", ft.Icons.STORAGE,
                             self.row("Čuvaj članke i slike", self.dropdown("keep", KEEP_SR, 160,
                                                                            lambda: self.app.page.run_task(self.keep_changed)),
                                      "Starije se samo briše. Sačuvani članci ostaju trajno."),
-                            muted(f"{APP_NAME} {__version__}. Sve ostaje na ovom računaru, u folderu {DATA}"),
-                            ft.Row([ft.OutlinedButton("Otvori folder sa podacima", icon=ft.Icons.FOLDER_OPEN,
-                                                      on_click=lambda e: os.startfile(DATA)),
+                            muted(f"{APP_NAME} {__version__}. {where}"),
+                            ft.Row([*([] if phone else [folder]),
                                     ft.OutlinedButton("Obriši slike", icon=ft.Icons.DELETE_SWEEP, on_click=clear)], wrap=True))

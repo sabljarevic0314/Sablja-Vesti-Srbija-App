@@ -9,7 +9,7 @@ from pathlib import Path
 import flet as ft
 
 from .. import article, feeds, sources, store
-from ..config import APP_NAME, REFRESH
+from ..config import APP_NAME, PHONE, REFRESH
 from ..text import cluster, fold, guess_sections, latin
 from .core import BOLD, MUTED, PRIMARY, Pics, TEXT, age, apply_theme, dot, muted, plural
 from .news import DeepView, LatestView, SavedView, SearchView, TopView
@@ -35,6 +35,8 @@ UNKNOWN = sources.S("?", "Uklonjen medij", sources.MINE, "#7f8894")
 
 
 class App:
+    phone = False                     # PhoneApp (phone.py) is the Android shell
+
     def __init__(self, page):
         self.page = page
         self.pics = Pics(page)
@@ -401,6 +403,9 @@ class App:
             self.page.run_task(asyncio.to_thread, article.keep, a)
 
     # ----- small things -----
+    def restyle(self):
+        apply_theme(self.page)
+
     def typing(self, on):
         self._typing = on
 
@@ -434,14 +439,21 @@ class App:
                 self.step(-1 if e.key == "Arrow Left" else 1)
 
 
-async def main(page: ft.Page):
+def shell(page):
+    if PHONE:
+        from .phone import PhoneApp
+        return PhoneApp(page)
     w = page.window
     w.min_width, w.min_height, w.width, w.height = 760, 560, 1320, 860
     if (ASSETS / "icon.ico").exists():
         w.icon = str(ASSETS / "icon.ico")
     if store.S("start_fullscreen"):
         w.full_screen = True
-    app = App(page)
+    return App(page)
+
+
+async def main(page: ft.Page):
+    app = shell(page)
     app.busy = not store.meta("updated")              # first run: show that it is loading, not "no news"
     app.build()
     page.update()
