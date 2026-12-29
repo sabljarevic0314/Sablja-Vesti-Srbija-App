@@ -22,7 +22,7 @@ Potreban je 64-bitni Windows. Administratorska prava nisu potrebna. Nova verzija
 ### Android
 
 1. Otvorite [najnovije izdanje](../../releases/latest) na telefonu.
-2. Pod **Assets** preuzmite **`SabljaVestiSrbija-1.0.0.apk`** i otvorite ga.
+2. Pod **Assets** preuzmite **`SabljaVestiSrbija-1.1.0.apk`** i otvorite ga.
 3. Android će tražiti dozvolu za instaliranje iz pregledača: dozvolite, pa se vratite i potvrdite.
 
 Potreban je Android 7 ili noviji, na 64-bitnom (ARM) telefonu.
@@ -70,6 +70,7 @@ Pri prvom pokretanju birate koje medije želite da pratite. \* Nisu unapred ozna
 ostaju i posle deinstalacije, a na Androidu u samoj aplikaciji, pa se brišu zajedno sa njom. Članci i slike se brišu posle 3 dana, ili posle 2 ako tako izaberete u podešavanjima;
 sačuvani članci i njihove slike ostaju trajno. Aplikacija preuzima vesti, slike i podatke o snimcima direktno sa sajtova medija i servisa
 koje oni koriste, pa oni vide vašu IP adresu kao i pri običnoj poseti.
+Jednom dnevno aplikacija pita GitHub da li postoji nova verzija, što možete isključiti u podešavanjima.
 
 Aplikacija nije povezana ni sa jednim medijem. Svi tekstovi, slike i snimci pripadaju svojim vlasnicima.
 
@@ -92,7 +93,7 @@ Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 ```powershell
 .venv\Scripts\python -m pip install pyinstaller flet-cli==1.1.2
 .\build.ps1        # -> dist\SabljaVestiSrbija.exe and dist\SabljaVestiSrbija-Setup.exe
-.\phone\build.ps1  # -> dist\SabljaVestiSrbija-1.0.0.apk (needs Flutter and the Android SDK)
+.\phone\build.ps1  # -> dist\SabljaVestiSrbija-1.1.0.apk (needs Flutter and the Android SDK)
 ```
 
 ## Licence

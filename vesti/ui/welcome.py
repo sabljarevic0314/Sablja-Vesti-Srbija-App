@@ -5,8 +5,9 @@ import asyncio
 import flet as ft
 
 from .. import sources, store
-from ..config import APP_NAME
+from ..config import APP_NAME, PHONE
 from .core import BOLD, CARD_HI, ELLIPSIS, apply_theme, card, muted, plural
+from .winbar import window_buttons
 
 
 class Welcome:
@@ -19,7 +20,9 @@ class Welcome:
                   for g in sources.GROUPS if (mine := [s for s in self.every.values() if s.group == g])]
         picks = ft.Row([ft.OutlinedButton("Izaberi sve", on_click=lambda e: self.set(True)),
                         ft.OutlinedButton("Poništi sve", on_click=lambda e: self.set(False))], wrap=True)
-        self.control = ft.SafeArea(ft.Column([
+        top = [] if PHONE else [ft.Container(ft.Row([ft.WindowDragArea(ft.Container(height=36), expand=True), window_buttons(page)]),
+                                             padding=ft.Padding.only(top=6, right=10))]
+        self.control = ft.SafeArea(ft.Column([*top,
             ft.ListView([ft.Text("Koje medije želite da pratite?", size=22, weight=BOLD),
                          muted(f"{APP_NAME} preuzima vesti samo iz medija koje izaberete. Izbor kasnije menjate u odeljku Mediji.", 13),
                          picks, *groups], expand=True, spacing=12, padding=16),

@@ -256,7 +256,7 @@ def test_first_start_asks_for_outlets():
     from vesti.ui.welcome import Welcome, welcome
 
     async def go():
-        page = SimpleNamespace(controls=[], add=lambda c: page.controls.append(c))
+        page = SimpleNamespace(controls=[], add=lambda c: page.controls.append(c), window=SimpleNamespace())
         w = Welcome(page)
         assert w.boxes["n1"].value and not w.boxes["rts"].value   # the usual ones are ticked already
         w.set(False)

@@ -1,7 +1,7 @@
 # Only for the Android build (build_apk.ps1). Windows: requirements.txt and build.ps1. The version comes from vesti\__init__.py.
 [project]
 name = "sablja-vesti-srbija"
-version = "1.0.0"
+version = "1.1.0"
 description = "Vesti iz srpskih medija u jednoj aplikaciji"
 requires-python = ">=3.14"
 dependencies = ["flet==1.1.2", "pillow", "lxml", "requests"]
@@ -20,7 +20,7 @@ exclude = ["build", "data", "dist", "tests", "tools", "installer", "README.md", 
            "build_apk.ps1"]
 
 [tool.flet.android]
-adaptive_icon_background = "#a92e33"
+adaptive_icon_background = "#0c408c"
 
 [tool.flet.splash]
 color = "#0f1012"

@@ -4,9 +4,8 @@ library;
 import 'package:flutter/material.dart';
 
 import '../state.dart';
+import '../updates.dart';
 import 'widgets.dart';
-
-const version = '1.0.0'; // as in pubspec.yaml
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -68,6 +67,19 @@ class _SettingsPageState extends State<SettingsPage> {
     app.toast(words.isEmpty ? 'Nijedna reč se ne sakriva' : 'Sakrivam članke sa rečima: ${words.join(', ')}');
   }
 
+  Future<void> _checkUpdate(AppState app) async {
+    try {
+      final r = await findUpdate(app.store);
+      if (r == null) {
+        app.toast('Imate najnoviju verziju ($version)');
+      } else if (mounted) {
+        offerUpdate(context, r);
+      }
+    } catch (_) {
+      app.toast('Provera nije uspela. Proverite internet vezu.', error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = App.of(context);
@@ -112,6 +124,33 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: FilledButton(onPressed: () => _mute(app), child: const Text('Sačuvaj')),
               ),
               const Muted('Reči razdvojite zarezom. Važe i nastavci: „horoskop“ sakriva i „horoskopa“.'),
+            ],
+          ),
+          Panel(
+            title: 'Ažuriranje',
+            icon: Icons.system_update,
+            children: [
+              Row(
+                spacing: 12,
+                children: [
+                  const Expanded(child: Text('Jednom dnevno proveri da li postoji nova verzija')),
+                  Switch(
+                    value: app.store.get<bool>('update_auto'),
+                    onChanged: (v) async {
+                      await app.store.set('update_auto', v);
+                      app.touch();
+                    },
+                  ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => _checkUpdate(app),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Proveri sada'),
+                ),
+              ),
             ],
           ),
           Panel(

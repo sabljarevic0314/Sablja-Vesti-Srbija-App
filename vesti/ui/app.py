@@ -16,7 +16,9 @@ from .news import DeepView, LatestView, SavedView, SearchView, TopView
 from .reader import Reader
 from .settings import SettingsView
 from .sources_view import SourcesView
+from .updates import Updates
 from .welcome import welcome
+from .winbar import window_buttons
 
 NAV = [("Top", ft.Icons.LOCAL_FIRE_DEPARTMENT_OUTLINED, ft.Icons.LOCAL_FIRE_DEPARTMENT),
        ("Latest", ft.Icons.NEWSPAPER_OUTLINED, ft.Icons.NEWSPAPER),
@@ -41,6 +43,7 @@ class App:
     def __init__(self, page):
         self.page = page
         self.pics = Pics(page)
+        self.updates = Updates(self)
         self.arts, self.groups, self.deep, self.counts = [], [], [], Counter()
         self._gid, self._srcs = {}, sources.all_sources()
         self.errors, self.busy, self.updated = {}, False, store.meta("updated", 0)
@@ -240,11 +243,12 @@ class App:
         self.note = muted("")
         self.ring = ft.ProgressRing(width=18, height=18, stroke_width=2, visible=False)
         self.refresh_b = ft.IconButton(ft.Icons.REFRESH, tooltip="Osveži (F5)", on_click=self.refresh_click)
+        self.win = window_buttons(page)               # the article's bar has them while it is open
         header = ft.Container(ft.Row([
             ft.WindowDragArea(ft.Container(self.title, padding=ft.Padding.only(left=4)), expand=True), self.new_b, self.note,
             self.ring, self.refresh_b,
             ft.IconButton(ft.Icons.FULLSCREEN, tooltip="Ceo ekran (F11)", on_click=lambda e: self.toggle_full()),
-            ft.IconButton(ft.Icons.SETTINGS_OUTLINED, tooltip="Podešavanja", on_click=lambda e: self.show("Settings"))],
+            ft.IconButton(ft.Icons.SETTINGS_OUTLINED, tooltip="Podešavanja", on_click=lambda e: self.show("Settings")), self.win],
             vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=ft.Padding.only(left=16, right=10, top=6, bottom=4))
         self.body = ft.Container(expand=True)
         self.outlets = ft.ListView(expand=True, spacing=2, padding=ft.Padding.only(left=10, right=6, bottom=16))
@@ -351,6 +355,7 @@ class App:
         r, v, was = self.reader.control, self.views[self.cur], self.layout
         self.layout = "full" if not r.visible else "compact" if self.width >= 1080 else "hidden"
         self.main.visible = self.layout != "hidden"
+        self.win.visible = self.layout == "full"
         self.fit_side()
         self.main.expand = r.expand = 1
         if self.compact:                              # shares, not a fixed width: that would rebuild the list, back at the top
@@ -386,6 +391,7 @@ class App:
             self.fit_reader()
         else:                                         # another view is about to be drawn
             self.layout, self.main.visible, self.main.expand = "full", True, 1
+            self.win.visible = True
         if self.cur == "Saved" and update:
             self.draw()                               # drop articles un-saved while reading
 
@@ -461,6 +467,7 @@ def shell(page):
         return PhoneApp(page)
     w = page.window
     w.min_width, w.min_height, w.width, w.height = 760, 560, 1320, 860
+    w.title_bar_hidden = w.title_bar_buttons_hidden = True        # winbar.py has our own buttons
     if (ASSETS / "icon.ico").exists():
         w.icon = str(ASSETS / "icon.ico")
     if store.S("start_fullscreen"):
@@ -478,3 +485,5 @@ async def main(page: ft.Page):
     app.busy = False
     await app.reload()
     page.run_task(app.timer)
+    if not PHONE:
+        page.run_task(app.updates.at_start)

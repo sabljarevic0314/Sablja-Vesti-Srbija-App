@@ -20,6 +20,7 @@ const _defaults = <String, Object>{
   'refresh': '10 minutes',
   'keep': '3',
   'text_size': 17,
+  'update_auto': true,
   'muted': <Object?>[],
   'on': <String, Object?>{},
   'custom': <Object?>[],

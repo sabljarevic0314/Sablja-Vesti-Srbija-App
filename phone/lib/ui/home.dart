@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../text.dart';
+import '../updates.dart';
 import 'lists.dart';
 import 'settings_page.dart';
 import 'sources_page.dart';
@@ -37,6 +38,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _app.reload().whenComplete(_app.start);
+    if (due(_app.store)) _checkUpdate();
+  }
+
+  Future<void> _checkUpdate() async {
+    try {
+      final r = await findUpdate(_app.store);
+      if (r != null && mounted) offerUpdate(context, r);
+    } catch (_) {} // offline: the next start tries again
   }
 
   @override

@@ -1,7 +1,7 @@
 name: sablja_vesti_srbija
 description: "Vesti iz srpskih medija u jednoj aplikaciji"
 publish_to: 'none'
-version: 1.0.0+10000
+version: 1.1.0+10100
 
 environment:
   sdk: ^3.13.7

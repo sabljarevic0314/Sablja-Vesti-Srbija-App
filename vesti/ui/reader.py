@@ -10,6 +10,7 @@ from .. import article, store
 from ..config import TOPICS
 from ..text import latin
 from .core import BOLD, CARD, CARD_HI, ELLIPSIS, LINE, MUTED, PRIMARY, dot, full_date, muted, plural
+from .winbar import window_buttons
 
 COLUMN = 740                         # the text never gets wider than this
 MOST_PICS = 25                       # pictures shown inside one article
@@ -29,11 +30,12 @@ class Reader:
             ft.IconButton(ft.Icons.CLOSE, tooltip="Zatvori (Esc)", on_click=lambda e: self.app.close_reader()),
             ft.IconButton(ft.Icons.CHEVRON_LEFT, tooltip="Prethodni članak (←)", on_click=lambda e: self.app.step(-1)),
             ft.IconButton(ft.Icons.CHEVRON_RIGHT, tooltip="Sledeći članak (→)", on_click=lambda e: self.app.step(1)),
-            ft.Container(expand=True),
+            ft.WindowDragArea(ft.Container(height=40), expand=True),
             ft.IconButton(ft.Icons.TEXT_DECREASE, tooltip="Manja slova", on_click=lambda e: self.resize(-1)),
             ft.IconButton(ft.Icons.TEXT_INCREASE, tooltip="Veća slova", on_click=lambda e: self.resize(1)),
             self.save_b,
             ft.FilledTonalButton("Otvori sajt", icon=ft.Icons.OPEN_IN_NEW, on_click=lambda e: self.browser()),
+            window_buttons(app.page),
         ], spacing=2), padding=ft.Padding.only(left=8, right=12, top=6, bottom=6))
         self.scroll = ft.Container(expand=True)
         self.control = ft.Container(ft.Column([self.bar, self.scroll], spacing=0), bgcolor=ft.Colors.SURFACE,

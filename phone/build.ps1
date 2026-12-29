@@ -1,6 +1,6 @@
 # Build dist\SabljaVestiSrbija-<version>.apk from the Flutter phone app (64-bit ARM phones)
 #   .\phone\build.ps1
-# The version is in pubspec.yaml: 1.0.0+10000. The number after + must never get smaller, or phones refuse the update.
+# The version is in pubspec.yaml: 1.1.0+10100. The number after + must never get smaller, or phones refuse the update.
 # Signed with this PC's debug key (~\.android\debug.keystore), as the Python app was: keep it, an APK signed with
 # another key can't update the installed app.
 $ErrorActionPreference = "Stop"

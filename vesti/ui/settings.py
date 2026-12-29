@@ -18,7 +18,7 @@ class SettingsView:
         self.control = ft.ListView(expand=True, spacing=12, padding=ft.Padding.only(left=16, right=16, bottom=20))
 
     def show(self):
-        self.control.controls = [self.look(), self.news(), self.data()]
+        self.control.controls = [self.look(), self.news(), *([] if self.app.phone else [self.updates()]), self.data()]
 
     def section(self, name, icon, *rows):
         return card(ft.Row([ft.Icon(icon, color=PRIMARY), ft.Text(name, size=16, weight=BOLD)]), *rows)
@@ -69,6 +69,16 @@ class SettingsView:
                             self.switch("hide_promo", "Sakrij sponzorisane članke", reload=True),
                             ft.Row([field, ft.FilledButton("Sačuvaj", on_click=save)]),
                             muted("Reči razdvojite zarezom. Važe i nastavci: „horoskop“ sakriva i „horoskopa“."))
+
+    def updates(self):
+        up = self.app.updates
+        return self.section("Ažuriranje", ft.Icons.SYSTEM_UPDATE_ALT,
+                            ft.Row([ft.Text(f"Instalirana verzija: {__version__}"),
+                                    ft.FilledButton("Proveri", icon=ft.Icons.REFRESH, on_click=up.check),
+                                    ft.OutlinedButton("Strana izdanja", icon=ft.Icons.OPEN_IN_NEW, on_click=up.release_page), up.status],
+                                   wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                            self.switch("update_auto", "Jednom dnevno, pri pokretanju, proveri da li postoji nova verzija"),
+                            muted("Provera samo pita GitHub koja je najnovija verzija. Ništa se ne instalira bez vaše potvrde."))
 
     async def keep_changed(self):
         """Shorter: clean up now. Longer: read the feeds again for the older articles they still list."""

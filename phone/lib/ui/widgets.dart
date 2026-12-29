@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../updates.dart';
 import '../model.dart';
 import '../state.dart';
 import '../tables.dart';
@@ -315,6 +316,35 @@ Future<void> openLink(String url) async {
   final u = Uri.tryParse(url);
   if (u != null && (u.scheme == 'https' || u.scheme == 'http')) await launchUrl(u, mode: LaunchMode.externalApplication);
 }
+
+void offerUpdate(BuildContext context, Release r) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text('Verzija ${r.version} je dostupna'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          const Muted('Imate verziju $version.'),
+          if (r.notes.isNotEmpty) Text(r.notes),
+          const Muted('Pregledač preuzima novu verziju. Otvorite preuzeti fajl da je instalirate preko ove; sačuvani članci ostaju.'),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kasnije')),
+      FilledButton(
+        onPressed: () {
+          Navigator.pop(context);
+          openLink(r.apk);
+        },
+        child: const Text('Preuzmi'),
+      ),
+    ],
+  ),
+);
 
 class SaveButton extends StatelessWidget {
   const SaveButton(this.article, {super.key, this.small = false});
