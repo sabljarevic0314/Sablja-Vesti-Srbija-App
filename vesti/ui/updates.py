@@ -12,10 +12,11 @@ from .. import __version__, store, updater
 class Updates:
     def __init__(self, app):
         self.app, self.page, self.checking, self.stop = app, app.page, False, False
-        self.status = ft.Text("", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.status, self.status_w = (ft.Text("", size=13, color=ft.Colors.ON_SURFACE_VARIANT) for _ in range(2))   # Settings, window
+        self.open = False                             # the window is showing
 
     def say(self, text):
-        self.status.value = text
+        self.status.value = self.status_w.value = text
         self.page.update()
 
     async def at_start(self):
@@ -42,7 +43,29 @@ class Updates:
             self.say("Imate najnoviju verziju.")
             return
         self.say(f"Verzija {info['tag'].lstrip('v')} je dostupna.")
+        if self.open:
+            self.page.pop_dialog()                    # the Updates window makes way
         self.offer(info)
+
+    def window(self, e=None):
+        def switch(e):
+            store.setv("update_auto", bool(e.control.value))
+
+        def closed(e):
+            self.open = False
+        self.open, self.status_w.value = True, ""
+        self.page.show_dialog(ft.AlertDialog(
+            title=ft.Text("Ažuriranje", size=20), on_dismiss=closed,
+            content=ft.Column([
+                ft.Text(f"Instalirana verzija: {__version__}"), self.status_w,
+                ft.Switch(label="Jednom dnevno, pri pokretanju, proveri da li postoji nova verzija", value=bool(store.S("update_auto")),
+                          on_change=switch),
+                ft.Text("Provera samo pita GitHub koja je najnovija verzija. Ništa se ne instalira bez vaše potvrde.", size=13,
+                        color=ft.Colors.ON_SURFACE_VARIANT)], tight=True, width=520, spacing=10),
+            actions=[ft.TextButton("Zatvori", on_click=lambda e: self.page.pop_dialog()),
+                     ft.TextButton("Otvori stranu izdanja", on_click=self.release_page),
+                     ft.FilledButton("Proveri sada", icon=ft.Icons.REFRESH, on_click=self.check)]))
+        self.page.update()
 
     def release_page(self, e=None):
         webbrowser.open(updater.REPO + "/releases/latest")

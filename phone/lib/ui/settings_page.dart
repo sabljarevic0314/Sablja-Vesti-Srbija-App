@@ -84,7 +84,28 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final app = App.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Podešavanja'), backgroundColor: Theme.of(context).scaffoldBackgroundColor),
+      appBar: AppBar(
+        title: const Text('Podešavanja'),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        actions: [
+          // the same three, in this order, in every Sablja app
+          IconButton(
+            icon: const Icon(Icons.favorite, color: Color(0xffff5e5b)),
+            tooltip: 'Podržite aplikaciju na Ko-fi',
+            onPressed: () => openLink('https://ko-fi.com/sabljarevic'),
+          ),
+          IconButton(icon: const Icon(Icons.system_update_alt), tooltip: 'Proveri ažuriranje', onPressed: () => _checkUpdate(app)),
+          IconButton(
+            icon: const Icon(Icons.contrast),
+            tooltip: 'Svetla ili tamna tema',
+            onPressed: () async {
+              await app.store.set('theme', app.store.get<String>('theme') == 'White' ? 'Black' : 'White');
+              app.touch();
+            },
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 20 + MediaQuery.paddingOf(context).bottom),
         children: [

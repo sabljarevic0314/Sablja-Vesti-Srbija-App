@@ -18,7 +18,7 @@ from .settings import SettingsView
 from .sources_view import SourcesView
 from .updates import Updates
 from .welcome import welcome
-from .winbar import window_buttons
+from .winbar import app_buttons, window_buttons
 
 NAV = [("Top", ft.Icons.LOCAL_FIRE_DEPARTMENT_OUTLINED, ft.Icons.LOCAL_FIRE_DEPARTMENT),
        ("Latest", ft.Icons.NEWSPAPER_OUTLINED, ft.Icons.NEWSPAPER),
@@ -244,12 +244,13 @@ class App:
         self.ring = ft.ProgressRing(width=18, height=18, stroke_width=2, visible=False)
         self.refresh_b = ft.IconButton(ft.Icons.REFRESH, tooltip="Osveži (F5)", on_click=self.refresh_click)
         self.win = window_buttons(page)               # the article's bar has them while it is open
+        self.tools = app_buttons(self.updates, self.flip)
         header = ft.Container(ft.Row([
             ft.WindowDragArea(ft.Container(self.title, padding=ft.Padding.only(left=4)), expand=True), self.new_b, self.note,
             self.ring, self.refresh_b,
             ft.IconButton(ft.Icons.FULLSCREEN, tooltip="Ceo ekran (F11)", on_click=lambda e: self.toggle_full()),
-            ft.IconButton(ft.Icons.SETTINGS_OUTLINED, tooltip="Podešavanja", on_click=lambda e: self.show("Settings")), self.win],
-            vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=ft.Padding.only(left=16, right=10, top=6, bottom=4))
+            ft.IconButton(ft.Icons.SETTINGS_OUTLINED, tooltip="Podešavanja", on_click=lambda e: self.show("Settings")), self.tools, self.win],
+            spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=ft.Padding.only(left=16, right=10, top=6, bottom=4))
         self.body = ft.Container(expand=True)
         self.outlets = ft.ListView(expand=True, spacing=2, padding=ft.Padding.only(left=10, right=6, bottom=16))
         self.side = ft.Container(self.outlets, width=SIDE_W)
@@ -322,7 +323,7 @@ class App:
             self.note.tooltip = "\n".join(f"{self._srcs[i].name}: {e}" for i, e in self.errors.items() if i in self._srcs)
         else:
             self.note.tooltip = None
-        self.note.visible = not self.compact or (self.main_width() >= 600 and not self.new_b.visible and not self.errors)
+        self.note.visible = self.width >= 900 if not self.compact else (self.main_width() >= 600 and not self.new_b.visible and not self.errors)
 
     def take_waiting(self, e=None):
         if self.waiting:
@@ -355,7 +356,7 @@ class App:
         r, v, was = self.reader.control, self.views[self.cur], self.layout
         self.layout = "full" if not r.visible else "compact" if self.width >= 1080 else "hidden"
         self.main.visible = self.layout != "hidden"
-        self.win.visible = self.layout == "full"
+        self.win.visible = self.tools.visible = self.layout == "full"
         self.fit_side()
         self.main.expand = r.expand = 1
         if self.compact:                              # shares, not a fixed width: that would rebuild the list, back at the top
@@ -391,7 +392,7 @@ class App:
             self.fit_reader()
         else:                                         # another view is about to be drawn
             self.layout, self.main.visible, self.main.expand = "full", True, 1
-            self.win.visible = True
+            self.win.visible = self.tools.visible = True
         if self.cur == "Saved" and update:
             self.draw()                               # drop articles un-saved while reading
 
@@ -427,6 +428,13 @@ class App:
     # ----- small things -----
     def restyle(self):
         apply_theme(self.page)
+
+    def flip(self, e=None):
+        store.setv("theme", "Black" if store.S("theme") == "White" else "White")
+        self.restyle()
+        if self.cur == "Settings":
+            self.draw()                               # its theme list shows the new choice
+        self.page.update()
 
     def typing(self, on):
         self._typing = on

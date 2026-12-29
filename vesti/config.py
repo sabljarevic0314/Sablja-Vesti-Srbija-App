@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 APP_NAME = "Sablja Vesti Srbija"
+KOFI = "https://ko-fi.com/sabljarevic"
 ANDROID = sys.platform == "android"
 PHONE = ANDROID or bool(os.environ.get("SABLJA_PHONE"))      # phone screens; the variable shows them in tools/preview.py
 if ANDROID and os.environ.get("FLET_APP_STORAGE_TEMP"):
